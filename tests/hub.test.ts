@@ -42,10 +42,10 @@ describe('hubSpokes', () => {
     expect(() => hubSpokes(2.5)).toThrow(/至少需要一个主题/);
   });
 
-  it('紧凑画框用同一组锚点按比例缩进 330×300', () => {
+  it('紧凑画框用同一组锚点按比例缩进 330×300，左右再各推 6 单位', () => {
     const compact = hubSpokes(6).map(compactSpoke);
-    expect(compact[0]).toEqual({ x: 242, y: 91 }); // 右上
-    expect(compact[1]).toEqual({ x: 271, y: HUB_COMPACT_CENTER.y }); // 右
+    expect(compact[0]).toEqual({ x: 248, y: 91 }); // 右上
+    expect(compact[1]).toEqual({ x: 277, y: HUB_COMPACT_CENTER.y }); // 右
     for (const spoke of compact) {
       expect(spoke.x).toBeGreaterThan(0);
       expect(spoke.x).toBeLessThan(330);
