@@ -1,0 +1,52 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { articleHref, entryDate, sortByDateDesc } from '../../lib/articles';
+import { isDraft } from '../../lib/slug';
+import { titleOf } from '../../lib/title';
+
+// 全部文章，按 updated ?? created 倒序（设计文档 6.2）。草稿不进列表；
+// 现在还没有文章时，整页是空态：一句说明和一个回笔记列表的链接。
+const base = import.meta.env.BASE_URL;
+const entries = await getCollection('articles');
+const articles = sortByDateDesc(
+  entries
+    .filter((entry) => !isDraft(entry.data, entry.filePath ?? entry.id))
+    .map((entry) => ({
+      id: entry.id,
+      title: titleOf(entry),
+      href: articleHref(base, entry.id),
+      date: entryDate(entry.data),
+    })),
+);
+const desc = '从笔记整理出来、可以对外分享的完整文章。';
+---
+
+<Base title="文章" desc={desc} current="articles" ignoreSearch>
+  <div class="page" id="articles">
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="articles-h">文章</h1>
+        <p>从笔记里整理出来、可以对外分享的完整内容。</p>
+      </div>
+
+      {articles.length === 0 ? (
+        <>
+          <div class="prose">
+            <p>还没有文章。写好后会出现在这里。</p>
+          </div>
+          <p><a class="link" href={`${base}notes/`}>查看笔记</a></p>
+        </>
+      ) : (
+        <ul class="rows rows--notes">
+          {articles.map((article) => (
+            <li class="note" data-id={article.id}>
+              <a class="rows__name" href={article.href}>{article.title}</a>
+              {article.date && <span class="rows__value">{article.date}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
+</Base>

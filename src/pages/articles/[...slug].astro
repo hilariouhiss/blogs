@@ -1,0 +1,37 @@
+---
+import { getCollection, render } from 'astro:content';
+import Reading from '../../layouts/Reading.astro';
+import { isDraft } from '../../lib/slug';
+import { titleOf } from '../../lib/title';
+
+// 正式构建不生成草稿文章；开发预览里照常渲染，带「草稿」标记（与笔记页一致）。
+// 现在文章集合是空的，getStaticPaths 返回空数组，这个路由不生成任何页面。
+export async function getStaticPaths() {
+  const articles = await getCollection('articles');
+  return articles
+    .filter((entry) => import.meta.env.DEV || !isDraft(entry.data, entry.filePath ?? entry.id))
+    .map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const title = titleOf(entry);
+const draft = isDraft(entry.data, entry.filePath ?? entry.id);
+// 字数按去掉空白后的字符数算（与笔记页的信息行一致）。
+const words = [...(entry.body ?? '').replace(/\s/g, '')].length;
+const desc = `${title}：非易失的文章。`;
+---
+
+<Reading
+  title={title}
+  desc={desc}
+  kind="article"
+  created={entry.data.created}
+  updated={entry.data.updated}
+  words={words}
+  draft={draft}
+  headings={headings.filter((heading) => heading.depth === 2)}
+>
+  <Content />
+</Reading>

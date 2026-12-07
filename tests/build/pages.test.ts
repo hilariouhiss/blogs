@@ -16,7 +16,7 @@ const html = (file: string) => {
   return readFileSync(full, 'utf8');
 };
 
-describe('关于页（临时占位）', () => {
+describe('关于页', () => {
   const about = () => html('about/index.html');
 
   it('是中文文档，并且引了站内字体与打包后的样式', () => {
@@ -26,15 +26,15 @@ describe('关于页（临时占位）', () => {
     expect(page).toMatch(/<link rel="stylesheet" href="\/blogs\/_astro\/[^"]+\.css"/);
   });
 
-  it('标题按“页面｜非易失”的格式', () => {
+  it('标题用原型里的「非易失：关于这个知识库」', () => {
     const page = about();
-    expect(page).toMatch(/<title>关于｜非易失<\/title>/);
+    expect(page).toMatch(/<title>非易失：关于这个知识库<\/title>/);
     expect(page).toContain('name="description"');
   });
 
   it('正文放在 <main id="top"> 里，第一件事是跳到正文的链接', () => {
     const page = about();
-    expect(page).toContain('<main id="top">');
+    expect(page).toContain('<main id="top" data-pagefind-ignore>');
     expect(page).toContain('<h1 id="about-h">关于非易失</h1>');
 
     const skip = page.indexOf('<a class="skip-link" href="#top">跳到正文</a>');
