@@ -38,3 +38,8 @@ fonts.tmp/
 原型/assets/*
 !原型/assets/fonts/
 !原型/assets/fonts/**
+
+# 本地审计与截图（控制器用）
+.audit/
+.preview.log
+.taste-skill/
