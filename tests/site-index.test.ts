@@ -16,6 +16,18 @@ describe('scanWikiLinks', () => {
     expect(scanWikiLinks(markdown)).toEqual(['正文']);
   });
 
+  it('未闭合、括号嵌套与中间带右括号的写法与渲染器一致', () => {
+    expect(scanWikiLinks('看 [[PendSV')).toEqual([]);
+    expect(scanWikiLinks('[[a [[b]]')).toEqual(['b']);
+    expect(scanWikiLinks('[[a]b]]')).toEqual([]);
+  });
+
+  it('CRLF 与多反引号行内代码', () => {
+    const crlf = ['---', 'title: 甲', '---', '```', '[[代码块]]', '```', '[[正文]]', ''].join('\r\n');
+    expect(scanWikiLinks(crlf)).toEqual(['正文']);
+    expect(scanWikiLinks('``[[行内]]`` 与 [[正文]]')).toEqual(['正文']);
+  });
+
   it('frontmatter 里的不算', () => {
     expect(scanWikiLinks('---\ntitle: "[[标题]]"\n---\n[[正文]]')).toEqual(['正文']);
   });

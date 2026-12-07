@@ -26,9 +26,13 @@ interface Props {
   desc: string;
   /** 笔记的面包屑是「笔记 / 主题」，文章是「文章」。 */
   kind?: 'note' | 'article';
+  /** 笔记类型：moc 的面包屑写「领域地图」，不链接主题。 */
+  type?: string;
   domain?: string;
   created?: string;
+  updated?: string;
   status?: string;
+  source?: string;
   tags?: string[];
   /** 正文字数：去掉空白后的字符数。 */
   words: number;
@@ -41,9 +45,12 @@ const {
   title,
   desc,
   kind = 'note',
+  type,
   domain,
   created,
+  updated,
   status,
+  source,
   tags = [],
   words,
   draft = false,
@@ -65,10 +72,14 @@ const list =
       <div class="wrap">
         <p class="note-crumb">
           <a href={list.href}>{list.label}</a>
-          {kind === 'note' && domain && (
+          {kind === 'note' && (type === 'moc' || domain) && (
             <>
               <span aria-hidden="true">/</span>
-              <a href={`${url('notes/')}#${slug(domain)}`}>{domain}</a>
+              {type === 'moc' ? (
+                <span class="note-crumb__current">领域地图</span>
+              ) : (
+                <a href={`${url('notes/')}#${slug(domain ?? '')}`}>{domain}</a>
+              )}
             </>
           )}
         </p>
@@ -76,6 +87,7 @@ const list =
         <p class="note-meta">
           {domain && <span><span class="note-meta__k">主题</span>{domain}</span>}
           {created && <span><span class="note-meta__k">写于</span>{created}</span>}
+          {updated && updated !== created && <span><span class="note-meta__k">最后更新</span>{updated}</span>}
           {status && <span><span class="note-meta__k">状态</span>{status}</span>}
           <span><span class="note-meta__k">正文</span>{words} 字</span>
           {draft && <span class="note-draft">草稿</span>}
@@ -99,6 +111,12 @@ const list =
         <slot />
       </div>
     </div>
+
+    {source && (
+      <div class="wrap note-source">
+        <p><span class="note-source__k">来源</span>{source}</p>
+      </div>
+    )}
 
     <Backlinks backlinks={backlinks} />
   </article>

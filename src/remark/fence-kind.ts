@@ -62,7 +62,7 @@ const classify = (node: HastNode): void => {
     }
 
     const tagged = classesOf(code).some((name) => name.startsWith('language-'));
-    if (tagged) continue;
+    if (tagged || classes.includes('code')) continue;
 
     setClasses(child, [...classes, 'code', ...(DIAGRAM.test(textOf(code)) ? ['code--diagram'] : [])]);
   }

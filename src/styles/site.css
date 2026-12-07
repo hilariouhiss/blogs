@@ -370,6 +370,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .note-prose pre {
   margin: 0 0 var(--s-5); padding: var(--s-4) var(--s-5);
   border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent); border-radius: 10px;
+  background: #fff;
   font: 400 13px/1.75 var(--font-mono); overflow-x: auto;
 }
 .note-prose pre code { padding: 0; border: 0; background: none; font: inherit; white-space: pre; }
@@ -400,6 +401,11 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .note-backlinks .section-head { margin-bottom: var(--s-5); }
 .rows--backlinks .rows__name { font-weight: 400; }
 .rows__value { white-space: nowrap; font-size: var(--t-small); color: var(--muted); }
+
+/* 来源：正文之后的一行小字 */
+.note-source { margin-top: var(--s-8); }
+.note-source p { max-width: 720px; font-size: var(--t-small); line-height: 1.6; color: var(--muted); }
+.note-source__k { margin-right: 6px; color: color-mix(in oklab, var(--muted) 70%, transparent); }
 
 @media (max-width: 1023px) {
   .note-body { display: flex; flex-direction: column; gap: var(--s-7); margin-top: var(--s-7); }

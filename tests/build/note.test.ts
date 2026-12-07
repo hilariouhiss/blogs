@@ -31,21 +31,25 @@ describe('笔记页', () => {
     expect(p).toMatch(/<a href="#为什么重要">为什么重要<\/a>/);
   });
 
-  it('一句话是正文里的提示框，标记本身不显示', () => {
+  it('一句话是正文里的提示框，只出现一次，标记本身不显示', () => {
     const p = page();
     expect(p).not.toContain('[!summary]');
-    expect(p).toContain('class="callout callout--summary"');
+    expect(p.match(/class="callout callout--summary"/g)).toHaveLength(1);
   });
 
   it('代码块：字符画加 code--diagram，标了语言的走高亮', () => {
     const p = page();
     expect(p).toMatch(/<pre class="code code--diagram"/);
-    expect(p).toMatch(/class="shiki/);
+    expect(p).toContain('class="shiki github-light"');
   });
 
   it('正文用站内链接，双链换成了 /notes/ 地址', () => {
     const p = page();
     expect(p).toContain('href="/blogs/notes/');
+    // 正文里的《FreeRTOS 移植》双链（百分号编码）；面包屑指向 #rtos，反向链接是未编码的地址。
+    expect(p).toContain(
+      'href="/blogs/notes/freertos-%E7%A7%BB%E6%A4%8D-port-%E5%B1%82%E8%A6%81%E6%B3%A8%E6%84%8F%E4%BB%80%E4%B9%88/"',
+    );
   });
 
   it('只有正文带 data-pagefind-body，目录、反向链接、导航与页脚不进索引', () => {
@@ -69,8 +73,25 @@ describe('笔记页', () => {
     expect(p).toMatch(/写于<\/span>2026-12-04/);
     expect(p).toMatch(/状态<\/span>成长/);
     expect(p).toMatch(/正文<\/span>\d+ 字/);
+    // created 与 updated 相同的笔记不显示「最后更新」。
+    expect(p).not.toContain('最后更新');
 
     expect(p).toContain('<a href="/blogs/notes/">笔记</a>');
     expect(p).toContain('href="/blogs/tags/rtos/"');
+  });
+
+  it('来源显示在正文之后、反向链接之前', () => {
+    const p = page();
+    expect(p).toContain('<div class="wrap note-source"><p><span class="note-source__k">来源</span>');
+    expect(p).toContain('FreeRTOS Kernel 源码');
+    expect(p.indexOf('note-source')).toBeLessThan(p.indexOf('note-backlinks'));
+  });
+
+  it('领域地图的面包屑是「笔记 / 领域地图」，不链接主题', () => {
+    const map = html('notes/嵌入式软件开发地图/index.html');
+    expect(map).toContain(
+      '<span aria-hidden="true">/</span><span class="note-crumb__current">领域地图</span>',
+    );
+    expect(map).not.toContain('href="/blogs/notes/#嵌入式软件开发"');
   });
 });

@@ -156,6 +156,8 @@ export default defineConfig({
         stripTaskCheckboxes,
       ],
       rehypePlugins: [fenceKind],
+      // 正文里成对的 ASCII 引号保持原样；中文里被换成 ”…” 不是设计稿的样子。
+      smartypants: false,
     }),
     shikiConfig: { theme: 'github-light' },
     // 没标语言的代码块留给 fenceKind 分类；否则 shiki 会把它们当 plaintext 高亮，

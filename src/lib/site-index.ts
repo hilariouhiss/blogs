@@ -80,7 +80,16 @@ const nameOf = (file: string): string =>
 const targetName = (target: string): string => nameOf(target.trim());
 
 const FENCE = /^[ \t]*(`{3,}|~{3,})/;
-const WIKILINK = /\[\[([^\]|#\n]+)/g;
+// 与 src/remark/wikilinks.ts 的 WIKILINK 一致：里面不能有方括号或换行。
+const WIKILINK = /\[\[([^\[\]\n]+)\]\]/g;
+
+/** 去掉 `|别名` 与 `#标题`，只留目标；与 wikilinks 的 parseTarget 一致。 */
+const linkTarget = (inner: string): string => {
+  const bar = inner.indexOf('|');
+  const beforeAlias = bar === -1 ? inner : inner.slice(0, bar);
+  const hash = beforeAlias.indexOf('#');
+  return (hash === -1 ? beforeAlias : beforeAlias.slice(0, hash)).trim();
+};
 
 /** 把一行里的行内代码（含 ``…`` 这种多反引号写法）替换掉，避免把代码里的双链当链接。 */
 const withoutInlineCode = (line: string): string => {
@@ -138,7 +147,7 @@ export function scanWikiLinks(markdown: string): string[] {
     }
 
     for (const match of withoutInlineCode(line).matchAll(WIKILINK)) {
-      const target = targetName(match[1]);
+      const target = targetName(linkTarget(match[1]));
       if (target !== '') links.push(target);
     }
   }

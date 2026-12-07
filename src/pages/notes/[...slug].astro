@@ -42,9 +42,12 @@ const desc = domain ? `${title}：${domain} 主题的嵌入式笔记。` : `${ti
 <Reading
   title={title}
   desc={desc}
+  type={entry.data.type}
   domain={domain}
   created={entry.data.created}
+  updated={entry.data.updated}
   status={entry.data.status}
+  source={entry.data.source}
   tags={entry.data.tags ?? []}
   words={words}
   draft={draft}
