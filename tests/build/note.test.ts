@@ -72,7 +72,7 @@ describe('笔记页', () => {
     expect(p).toMatch(/主题<\/span>RTOS/);
     expect(p).toMatch(/写于<\/span>2026-12-04/);
     expect(p).toMatch(/状态<\/span>成长/);
-    expect(p).toMatch(/正文<\/span>\d+ 字/);
+    expect(p).toMatch(/正文<\/span>[\d,]+ 字/);
     // created 与 updated 相同的笔记不显示「最后更新」。
     expect(p).not.toContain('最后更新');
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HUB_CENTER, HUB_MAX_TOPICS, HUB_SPOKES_SIX, hubSpokes } from '../src/lib/hub';
+import {
+  HUB_CENTER,
+  HUB_COMPACT_CENTER,
+  HUB_MAX_TOPICS,
+  HUB_SPOKES_SIX,
+  compactSpoke,
+  hubSpokes,
+} from '../src/lib/hub';
 
 // 首页地图示意图的分支位置：六个主题照原型，其他个数沿椭圆排，超过画框容量时构建停下。
 
@@ -33,5 +40,17 @@ describe('hubSpokes', () => {
     expect(() => hubSpokes(0)).toThrow(/至少需要一个主题/);
     expect(() => hubSpokes(-1)).toThrow(/至少需要一个主题/);
     expect(() => hubSpokes(2.5)).toThrow(/至少需要一个主题/);
+  });
+
+  it('紧凑画框用同一组锚点按比例缩进 330×300', () => {
+    const compact = hubSpokes(6).map(compactSpoke);
+    expect(compact[0]).toEqual({ x: 242, y: 91 }); // 右上
+    expect(compact[1]).toEqual({ x: 271, y: HUB_COMPACT_CENTER.y }); // 右
+    for (const spoke of compact) {
+      expect(spoke.x).toBeGreaterThan(0);
+      expect(spoke.x).toBeLessThan(330);
+      expect(spoke.y).toBeGreaterThan(0);
+      expect(spoke.y).toBeLessThan(300);
+    }
   });
 });

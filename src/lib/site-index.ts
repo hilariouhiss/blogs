@@ -76,6 +76,10 @@ const scalarOf = (markdown: string, key: string): string | undefined => {
 const nameOf = (file: string): string =>
   file.slice(file.lastIndexOf('/') + 1).replace(/\.md$/i, '').trim();
 
+/** 路径里有以 `.` 开头的段（`.obsidian`、`.trash` 等）：这些文件不是站点内容。 */
+export const isHiddenPath = (file: string): boolean =>
+  file.split('/').some((segment) => segment.startsWith('.'));
+
 /** 双链目标：去掉路径和 `.md`；别名与 `#标题` 由调用方的正则截掉。 */
 const targetName = (target: string): string => nameOf(target.trim());
 
@@ -160,7 +164,8 @@ const metaOf = (file: string, markdown: string, id: string): SourceMeta => ({
   title: titleOf({ data: { title: scalarOf(markdown, 'title') }, body: bodyOf(markdown), id }),
   file,
   name: nameOf(file),
-  draft: isDraft({ draft: scalarOf(markdown, 'draft') === 'true' }, file),
+  // YAML 的布尔值大小写都合法（True / TRUE）；与集合里的 draft 判断保持一致。
+  draft: isDraft({ draft: scalarOf(markdown, 'draft')?.toLowerCase() === 'true' }, file),
 });
 
 const indexOf = (files: SourceFile[]): SourceMeta[] => {
@@ -259,7 +264,7 @@ const readCollection = (dir: string, ignored: (file: string) => boolean = () => 
         .split(path.sep)
         .join('/'),
     )
-    .filter((file) => !file.split('/').includes('.obsidian') && !ignored(file))
+    .filter((file) => !isHiddenPath(file) && !ignored(file))
     .sort()
     .map((file) => ({ file, markdown: fs.readFileSync(path.join(root, file), 'utf8') }));
 };

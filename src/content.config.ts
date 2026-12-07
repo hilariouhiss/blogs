@@ -28,4 +28,12 @@ const articles = defineCollection({
   schema: contentSchema,
 });
 
-export const collections = { notes, articles };
+// 关于页的正文由所有者直接改 Markdown（设计文档 6.2），页面只负责套版式。
+const about = defineCollection({
+  loader: glob({
+    pattern: 'about.md',
+    base: './src/content',
+  }),
+});
+
+export const collections = { notes, articles, about };

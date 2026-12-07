@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import { checkMap, parseMap } from './src/lib/map.ts';
-import { siteIndex } from './src/lib/site-index.ts';
+import { isHiddenPath, siteIndex } from './src/lib/site-index.ts';
 import { buildIds, frontmatterSlug } from './src/lib/slug.ts';
 import { checkTagSlugs, frontmatterTags } from './src/lib/tags.ts';
 import { callouts } from './src/remark/callouts.ts';
@@ -32,7 +32,7 @@ const markdownFiles = (base, ignored = () => false) => {
         .split(path.sep)
         .join('/'),
     )
-    .filter((file) => !file.split('/').includes('.obsidian') && !ignored(file))
+    .filter((file) => !isHiddenPath(file) && !ignored(file))
     .map((file) => ({
       file,
       slug: frontmatterSlug(fs.readFileSync(path.join(dir, file), 'utf8')),
@@ -78,7 +78,9 @@ for (const { file } of noteFiles) {
     continue;
   }
   // 草稿不进地图，也不要求列进地图；《知识库使用指南》没有 domain，不归任何主题。
-  const isDraft = frontmatterValue(markdown, 'draft') === 'true' || file.includes('收件箱/');
+  // YAML 的布尔值大小写都合法（True / TRUE），比较前先转小写。
+  const isDraft =
+    frontmatterValue(markdown, 'draft')?.toLowerCase() === 'true' || file.includes('收件箱/');
   if (isDraft || frontmatterValue(markdown, 'domain') === undefined) continue;
   topicNotes.push({ file: noteName(file) });
 }

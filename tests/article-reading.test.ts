@@ -64,4 +64,22 @@ describe('文章阅读页', () => {
     expect(html).not.toContain('note-source');
     expect(html).not.toContain('note-backlinks');
   });
+
+  it('正文字数带千位分隔符：5398 显示成 5,398 字', async () => {
+    vi.stubEnv('BASE_URL', '/blogs/');
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(Reading, {
+      props: articleReadingProps(
+        {
+          id: 'test-article',
+          body: '字'.repeat(5398),
+          data: { title: '测试文章' },
+        },
+        [],
+      ),
+      slots: { default: '<p>正文</p>' },
+    });
+
+    expect(html).toContain('正文</span>5,398 字');
+  });
 });

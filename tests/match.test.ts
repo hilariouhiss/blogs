@@ -94,6 +94,20 @@ describe('excerptAround', () => {
     expect(excerpt).toContain('<mark>PendSV</mark>');
   });
 
+  it('截断点落在标识符中间时，退回到词首、在词尾结束', () => {
+    const text = '任务切换时调用 portYIELD() 让出 CPU 给下一个任务';
+    const excerpt = excerptAround(text, 'YIELD', 3);
+    expect(excerpt.startsWith('…port<mark>YIELD</mark>()')).toBe(true);
+
+    const layer = excerptAround('移植时要注意 Port 层与中断优先级', '层', 2);
+    expect(layer.startsWith('…Port <mark>层</mark>')).toBe(true);
+    expect(layer).not.toContain('…t ');
+
+    // 终点也不把后面的词切开。
+    const tail = excerptAround('portYIELD 调用之后马上返回', 'port', 3);
+    expect(tail.endsWith('</mark>YIELD…')).toBe(true);
+  });
+
   it('查不到时取开头一段并转义；空查询不报错', () => {
     const excerpt = excerptAround('<b>开头</b> 与更多内容', 'CAN', 4);
     expect(excerpt).toBe('&lt;b&gt;开头&lt;/b…');

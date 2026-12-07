@@ -23,6 +23,20 @@ export const HUB_SPOKES_SIX: readonly Spoke[] = [
 /** 画框里放得下的最多主题数。 */
 export const HUB_MAX_TOPICS = 8;
 
+/** 手机上的紧凑画框（viewBox 330×300）的中心。 */
+export const HUB_COMPACT_CENTER: Spoke = { x: 165, y: 150 };
+
+/** 紧凑画框相对大画框的缩放：分支位置跟着缩，标签字号仍是 14。 */
+export const HUB_COMPACT_SCALE = 0.55;
+
+/** 大画框里的锚点 → 紧凑画框里的锚点（同一个 hubSpokes 结果，只换坐标）。 */
+export function compactSpoke(spoke: Spoke): Spoke {
+  return {
+    x: Math.round(HUB_COMPACT_CENTER.x + (spoke.x - HUB_CENTER.x) * HUB_COMPACT_SCALE),
+    y: Math.round(HUB_COMPACT_CENTER.y + (spoke.y - HUB_CENTER.y) * HUB_COMPACT_SCALE),
+  };
+}
+
 /**
  * 主题数 → 每个分支的锚点。六个主题用原型的位置；其余（至少一个）从正上方开始顺时针
  * 均匀排在椭圆上。超过八个或一个都没有时抛错：这不是能悄悄降级的事，构建时就该知道。

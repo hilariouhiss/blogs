@@ -56,6 +56,26 @@ describe('关于页', () => {
     );
   });
 
+  it('手机导航有菜单按钮，四个栏目的链接都在', () => {
+    const page = about();
+    expect(page).toContain(
+      '<button class="nav__toggle" type="button" aria-expanded="false" aria-label="打开菜单">',
+    );
+    expect(page).toContain('<a class="nav__link" href="/blogs/notes/">笔记</a>');
+    expect(page).toContain('<a class="nav__link" href="/blogs/articles/">文章</a>');
+    expect(page).toContain('<a class="nav__link" href="/blogs/tags/">标签</a>');
+    expect(page).toContain('<a class="nav__link" href="/blogs/about/" aria-current="page">关于</a>');
+  });
+
+  it('五段正文来自 src/content/about.md，三个数字仍是字面量', () => {
+    const page = about();
+    expect(page).toContain('<p>非易失是一个嵌入式软件开发知识库，目前有 27 篇笔记和 1 篇领域地图，分在 6 个主题里。读者是写笔记的人自己和做嵌入式的同行。</p>');
+    expect(page).toContain('<p>每篇笔记只讲一件事，标题写成一句完整的话，开头有一句话总结，并带上芯片、工具链和版本。</p>');
+    expect(page).toContain('<p>笔记之间用双链连起来，找东西靠搜索、标签和领域地图。</p>');
+    expect(page).toContain('<p>从笔记整理出来的完整文章放在“文章”一栏。</p>');
+    expect(page).toContain('<p>这个站用 Astro 生成静态页面，托管在 GitHub Pages。</p>');
+  });
+
   it('页脚是暗色的一栏：品牌、两列链接、订阅源与版权行', () => {
     const page = about();
     expect(page).toContain('<footer class="footer"');

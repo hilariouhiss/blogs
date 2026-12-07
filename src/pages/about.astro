@@ -1,22 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
+import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { isDraft } from '../lib/slug';
-import { siteStats } from '../lib/site-stats';
 
-// 关于页的五段照原型（原型/关于.html）写；三个数字在构建时算：
-// 领域笔记篇数与主题数来自 siteStats，领域地图的篇数单独数（地图不是一篇领域笔记）。
-const entries = await getCollection('notes');
-const stats = siteStats(
-  entries.map((entry) => ({
-    draft: isDraft(entry.data, entry.filePath ?? entry.id),
-    type: entry.data.type,
-    domain: entry.data.domain,
-  })),
-);
-const mapCount = entries.filter(
-  (entry) => entry.data.type === 'moc' && !isDraft(entry.data, entry.filePath ?? entry.id),
-).length;
+// 五段正文在 src/content/about.md，所有者直接改 Markdown；这里只套版式。
+const entry = await getEntry('about', 'about');
+if (entry === undefined) {
+  throw new Error('缺少 src/content/about.md：关于页的正文要从这里读。');
+}
+const { Content } = await render(entry);
 const desc = '非易失是什么、笔记怎么写、东西怎么找，以及它用什么搭起来。';
 ---
 
@@ -33,11 +24,7 @@ const desc = '非易失是什么、笔记怎么写、东西怎么找，以及它
         <h1 id="about-h">关于非易失</h1>
       </div>
       <div class="prose">
-        <p>非易失是一个嵌入式软件开发知识库，目前有 {stats.notes} 篇笔记和 {mapCount} 篇领域地图，分在 {stats.topics} 个主题里。读者是写笔记的人自己和做嵌入式的同行。</p>
-        <p>每篇笔记只讲一件事，标题写成一句完整的话，开头有一句话总结，并带上芯片、工具链和版本。</p>
-        <p>笔记之间用双链连起来，找东西靠搜索、标签和领域地图。</p>
-        <p>从笔记整理出来的完整文章放在“文章”一栏。</p>
-        <p>这个站用 Astro 生成静态页面，托管在 GitHub Pages。</p>
+        <Content />
       </div>
     </div>
   </section>

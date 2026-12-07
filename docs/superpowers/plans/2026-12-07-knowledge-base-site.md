@@ -74,7 +74,7 @@ git add -A && git commit -m "chore: 骨架、依赖与构建脚本"
 
 **Files:**
 - Create: `scripts/fonts.mjs`、`src/fonts/strings.ts`（界面文字全文，字体覆盖检查的输入）、`public/fonts/fonts.css`、`public/fonts/*.woff2`（从 `原型/assets/fonts/` 复制）、`public/fonts/LICENCES.txt`
-- Modify: `package.json`（`predev`、`prebuild` 跑 `node scripts/fonts.mjs check`）、`.gitignore`（加 `.obsidian/`）、`vitest.config.ts`（有测试之后去掉 `passWithNoTests`）
+- Modify: `package.json`（`predev` 跑 `node scripts/fonts.mjs check`；字体检查在 `build` 里只出现一次，不设 `prebuild`）、`.gitignore`（加 `.obsidian/`）、`vitest.config.ts`（有测试之后去掉 `passWithNoTests`）
 - Test: `tests/fonts.test.ts`
 
 **Interfaces:**

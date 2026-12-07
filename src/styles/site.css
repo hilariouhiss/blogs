@@ -208,6 +208,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 
 .nav__actions { display: flex; align-items: center; gap: var(--s-4); flex: none; }
 .nav__actions .btn { height: var(--btn-h); padding-inline: var(--s-5); font-size: 15px; }
+.nav__toggle { display: none; }
 
 /* 桌面：品牌左、四个词居中、按钮右 */
 @media (min-width: 1024px) {
@@ -217,13 +218,29 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .nav__actions { grid-column: 3; grid-row: 1; justify-self: end; }
 }
 
-/* 手机：56px 的条上放不下品牌 + 四个词 + 按钮，留品牌和右侧的主操作
-   （组件库在没有脚本时也是这样：词收起，按钮还在）。 */
+/* 手机：56px 的条上放不下品牌 + 四个词 + 按钮，只留品牌、右侧的主操作和菜单按钮；
+   四个词放进导航条下面的竖排面板（.nav.is-open），每行 44px。 */
 @media (max-width: 639px) {
   .nav__logo { font-size: 20px; gap: 6px; }
   .nav__logo .mark { width: 18px; height: 18px; }
   .nav__links { display: none; }
   .nav__actions { margin-left: auto; }
+  .nav__toggle {
+    display: inline-grid; place-items: center; flex: none;
+    width: 44px; height: 44px; border-radius: var(--r-btn);
+    border: 1px solid var(--line-strong); background: transparent; color: var(--ink); cursor: pointer;
+  }
+  .nav.is-open .nav__links {
+    display: flex; flex-direction: column; gap: 0;
+    align-items: stretch; justify-content: flex-start;
+    position: fixed; inset: var(--nav) 0 0 0; z-index: 49;
+    padding: var(--s-4) var(--gut); background: var(--bg); overflow-y: auto;
+  }
+  .nav.is-open .nav__item { display: block; height: auto; border-bottom: 1px solid var(--line); }
+  .nav.is-open .nav__link { display: flex; height: 44px; padding: 0; font-size: 18px; }
+  .nav.is-open .nav__link::before { display: none; }
+  .nav.is-open .nav__link[aria-current="page"]::after { left: 0; right: auto; width: 24px; bottom: 10px; }
+  body.nav-locked { overflow: hidden; }
 }
 
 /* ---------------------------------------------------------------- 7. 页脚（反色的一栏） */
@@ -611,6 +628,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
 }
 .map-svg { width: 100%; height: 100%; max-height: 100%; }
+.map-svg--compact { display: none; }
 .map-ring { fill: none; stroke: var(--line); stroke-width: 1; }
 .map-ring--outer { stroke: color-mix(in oklab, var(--ink) 7%, transparent); }
 .map-ring--inner { fill: color-mix(in oklab, var(--ink) 3%, transparent); }
@@ -719,7 +737,9 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .rows .rows__name { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.45; }
   .rows--map .rows__name { font-size: 18px; }
   .map-rows .rows { grid-template-columns: minmax(0, 1fr); }
-  .map-figure { aspect-ratio: 5 / 4; }
+  .map-figure { aspect-ratio: 330 / 300; }   /* 紧凑图的画框比例，14 单位标签约 13px */
+  .map-svg--wide { display: none; }
+  .map-svg--compact { display: block; }
   .map-grid { gap: var(--s-4); }
   .map-note { display: none; }
   .tags-cols .tags-col:not(:first-child), .tags-cols .tags-col > li:nth-child(n + 7) { display: none; }

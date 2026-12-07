@@ -47,6 +47,9 @@ export function classify(base = root) {
     const segments = relative.split('/');
     const markdown = fs.readFileSync(full, 'utf8');
 
+    // 关于页的正文（src/content/about.md）随 /about/ 发布，不属于笔记/文章清单。
+    if (relative === 'about.md') continue;
+
     let reason;
     if (segments[0] === 'notes') {
       const rest = segments.slice(1);

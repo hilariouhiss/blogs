@@ -89,6 +89,11 @@ describe('首页', () => {
 
     expect(p).toContain('<svg');
     expect(p).toMatch(/role="img"[^>]*aria-label="嵌入式软件开发分 6 个主题/);
+    // 桌面与手机各一张图，读屏文字相同；手机上换 330×300 的紧凑版，标签不再缩到 8px。
+    expect(p.match(/class="map-svg map-svg--(?:wide|compact)"/g)).toHaveLength(2);
+    expect(p).toContain('class="map-svg map-svg--wide" viewBox="0 0 560 400"');
+    expect(p).toContain('class="map-svg map-svg--compact" viewBox="0 0 330 300"');
+    expect(p.match(/aria-label="嵌入式软件开发分 6 个主题/g)).toHaveLength(2);
     // 读地图那篇笔记。
     expect(p).toContain('href="/blogs/notes/嵌入式软件开发地图/"');
     expect(p).toContain('读领域地图这篇笔记');

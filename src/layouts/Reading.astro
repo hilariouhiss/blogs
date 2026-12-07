@@ -89,7 +89,7 @@ const list =
           {created && <span><span class="note-meta__k">写于</span>{created}</span>}
           {updated && updated !== created && <span><span class="note-meta__k">最后更新</span>{updated}</span>}
           {status && <span><span class="note-meta__k">状态</span>{status}</span>}
-          <span><span class="note-meta__k">正文</span>{words} 字</span>
+          <span><span class="note-meta__k">正文</span>{words.toLocaleString('en-US')} 字</span>
           {draft && <span class="note-draft">草稿</span>}
         </p>
         {tags.length > 0 && (

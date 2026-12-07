@@ -3,8 +3,11 @@
 // 分支按主题数生成：六个用原型的位置（右上、右、右下、左下、左、左上），
 // 其他个数沿椭圆均匀排；超过 8 个主题时首页这套版式就放不下了，构建时直接停下并说清楚
 // （规则与位置都在 src/lib/hub.ts，vitest 直接测）。没有任何脚本与动效，打印和读屏都按一张图处理。
+//
+// 两张图：桌面用 560×400，手机上换成 330×300 的紧凑版（分支同源、位置按比例缩），
+// 这样 14 单位的标签在 390 宽下仍有 13px 左右，不会缩成 8px。
 
-import { HUB_CENTER as CENTER, hubSpokes } from '../lib/hub';
+import { HUB_CENTER as CENTER, compactSpoke, hubSpokes } from '../lib/hub';
 
 interface Props {
   topics: { label: string; count: number }[];
@@ -27,60 +30,90 @@ const alt =
   `嵌入式软件开发分 ${topics.length} 个主题：` +
   topics.map((topic) => `${topic.label} ${topic.count} 篇`).join('、') +
   '。';
+
+// 两张图只有画框与锚点不同；标签、读屏文字都一样。
+const diagram = (compact: boolean) => ({
+  className: compact ? 'map-svg map-svg--compact' : 'map-svg map-svg--wide',
+  viewBox: compact ? '0 0 330 300' : '0 0 560 400',
+  centre: compact ? { x: 165, y: 150 } : CENTER,
+  spokes: compact ? SPOKES.map(compactSpoke) : SPOKES,
+  ring: compact ? { outer: 99, middle: 66, inner: 34 } : { outer: 168, middle: 112, inner: 58 },
+  centreHeight: compact ? 32 : 42,
+  nodeHeight: compact ? 28 : 30,
+  // 紧凑画框更窄：标签框封顶 96，中心框封顶 124，左右都留得下。
+  width: (label: string) => (compact ? Math.min(widthOf(label), 96) : widthOf(label)),
+  centreWidth: compact ? Math.min(centreWidth, 124) : centreWidth,
+});
+
+const diagrams = [diagram(false), diagram(true)];
 ---
 
 <figure class="map-figure">
-  <svg
-    class="map-svg"
-    viewBox="0 0 560 400"
-    role="img"
-    aria-label={alt}
-    preserveAspectRatio="xMidYMid meet"
-  >
-    <g aria-hidden="true">
-      <circle cx={CENTER.x} cy={CENTER.y} r="168" class="map-ring map-ring--outer" />
-      <circle cx={CENTER.x} cy={CENTER.y} r="112" class="map-ring" />
-      <circle cx={CENTER.x} cy={CENTER.y} r="58" class="map-ring map-ring--inner" />
-    </g>
+  {diagrams.map((d) => (
+    <svg
+      class={d.className}
+      viewBox={d.viewBox}
+      role="img"
+      aria-label={alt}
+      preserveAspectRatio="xMidYMid meet"
+    >
+      <g aria-hidden="true">
+        <circle cx={d.centre.x} cy={d.centre.y} r={d.ring.outer} class="map-ring map-ring--outer" />
+        <circle cx={d.centre.x} cy={d.centre.y} r={d.ring.middle} class="map-ring" />
+        <circle cx={d.centre.x} cy={d.centre.y} r={d.ring.inner} class="map-ring map-ring--inner" />
+      </g>
 
-    <g aria-hidden="true">
-      {SPOKES.map((spoke) => (
-        <line x1={CENTER.x} y1={CENTER.y} x2={spoke.x} y2={spoke.y} class="map-spoke" />
-      ))}
-    </g>
+      <g aria-hidden="true">
+        {d.spokes.map((spoke) => (
+          <line x1={d.centre.x} y1={d.centre.y} x2={spoke.x} y2={spoke.y} class="map-spoke" />
+        ))}
+      </g>
 
-    <g aria-hidden="true">
-      <rect
-        x={CENTER.x - centreWidth / 2}
-        y={CENTER.y - 21}
-        width={centreWidth}
-        height="42"
-        rx="7"
-        class="map-hub"
-      />
-      <text x={CENTER.x} y={CENTER.y} class="map-label map-label--hub" text-anchor="middle" dominant-baseline="central">
-        嵌入式软件开发
-      </text>
-    </g>
+      <g aria-hidden="true">
+        <rect
+          x={d.centre.x - d.centreWidth / 2}
+          y={d.centre.y - d.centreHeight / 2}
+          width={d.centreWidth}
+          height={d.centreHeight}
+          rx="7"
+          class="map-hub"
+        />
+        <text
+          x={d.centre.x}
+          y={d.centre.y}
+          class="map-label map-label--hub"
+          text-anchor="middle"
+          dominant-baseline="central"
+        >
+          嵌入式软件开发
+        </text>
+      </g>
 
-    {topics.map((topic, index) => {
-      const spoke = SPOKES[index] ?? CENTER;
-      const width = widthOf(topic.label);
-      return (
-        <g aria-hidden="true">
-          <rect
-            x={spoke.x - width / 2}
-            y={spoke.y - 15}
-            width={width}
-            height="30"
-            rx="6"
-            class:list={['map-node', index === 1 && 'is-on']}
-          />
-          <text x={spoke.x} y={spoke.y} class="map-label" text-anchor="middle" dominant-baseline="central">
-            {topic.label}
-          </text>
-        </g>
-      );
-    })}
-  </svg>
+      {topics.map((topic, index) => {
+        const spoke = d.spokes[index] ?? d.centre;
+        const width = d.width(topic.label);
+        return (
+          <g aria-hidden="true">
+            <rect
+              x={spoke.x - width / 2}
+              y={spoke.y - d.nodeHeight / 2}
+              width={width}
+              height={d.nodeHeight}
+              rx="6"
+              class:list={['map-node', index === 1 && 'is-on']}
+            />
+            <text
+              x={spoke.x}
+              y={spoke.y}
+              class="map-label"
+              text-anchor="middle"
+              dominant-baseline="central"
+            >
+              {topic.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  ))}
 </figure>

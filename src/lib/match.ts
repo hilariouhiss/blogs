@@ -34,7 +34,11 @@ const escapeHtml = (text: string): string =>
 /**
  * 搜索结果里的一行片段：命中处前后各取 `radius` 个字，命中处包上 <mark>。
  * 两端被截断的地方加省略号。首页的示例结果在构建时用它生成片段；查不到时取开头一段。
+ * 截断点落在词中间时（`…tYIELD()`、`…t 层`），先退/进到空白或中英文标点，
+ * 让片段从一个完整的标识符开始、在一个完整的词后结束。
  */
+const BOUNDARY = /[\s，。；、：！？,.;:!?]/;
+
 export function excerptAround(text: string, query: string, radius = 20): string {
   const q = query.trim();
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -45,8 +49,42 @@ export function excerptAround(text: string, query: string, radius = 20): string 
     return `${escapeHtml(flat.slice(0, radius * 2))}${flat.length > radius * 2 ? '…' : ''}`;
   }
 
-  const start = Math.max(0, index - radius);
-  const end = Math.min(flat.length, index + q.length + radius);
+  let start = Math.max(0, index - radius);
+  let end = Math.min(flat.length, index + q.length + radius);
+
+  // 起点：往回找到词首（前一个字符是边界），而不是从标识符中间开始；
+  // 找不到边界就保留原来的截断点（例如一整串没有空格的汉字，切在哪里都不算切断标识符）。
+  const limit = Math.max(radius * 2, 8);
+  const originalStart = start;
+  if (start > 0) {
+    let steps = 0;
+    while (
+      start > 0 &&
+      steps < limit &&
+      !BOUNDARY.test(flat[start - 1]) &&
+      !BOUNDARY.test(flat[start])
+    ) {
+      start -= 1;
+      steps += 1;
+    }
+    if (start === 0) {
+      start = originalStart;
+    } else {
+      if (BOUNDARY.test(flat[start])) start += 1;
+      if (start > index) start = index;
+    }
+  }
+
+  // 终点：往后找到词尾（当前字符是边界），而不是把标识符切成两半；找不到边界同样保留原截断点。
+  const originalEnd = end;
+  for (let steps = 0; end < flat.length && steps < limit; steps += 1) {
+    if (BOUNDARY.test(flat[end - 1]) || BOUNDARY.test(flat[end])) break;
+    end += 1;
+  }
+  if (end < flat.length && !BOUNDARY.test(flat[end - 1]) && !BOUNDARY.test(flat[end])) {
+    end = originalEnd;
+  }
+
   const window = flat.slice(start, end);
   const lower = window.toLowerCase();
   const needle = q.toLowerCase();

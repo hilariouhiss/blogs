@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backlinksOf } from '../src/lib/backlinks';
-import { buildSiteIndex, scanWikiLinks, siteIndex } from '../src/lib/site-index';
+import { buildSiteIndex, isHiddenPath, scanWikiLinks, siteIndex } from '../src/lib/site-index';
 
 describe('scanWikiLinks', () => {
   it('收集双链的目标，别名和标题截掉，路径和 .md 去掉', () => {
@@ -35,6 +35,28 @@ describe('scanWikiLinks', () => {
 
 describe('buildSiteIndex', () => {
   const note = (file: string, markdown = '') => ({ file, markdown });
+
+  it('以 . 开头的目录（.obsidian、.trash）里的文件不算站点内容', () => {
+    expect(isHiddenPath('.trash/旧笔记.md')).toBe(true);
+    expect(isHiddenPath('嵌入式软件开发/.obsidian/工作区.md')).toBe(true);
+    expect(isHiddenPath('嵌入式软件开发/RTOS/笔记.md')).toBe(false);
+  });
+
+  it('draft 写成 True / TRUE 也算草稿，与集合的判断一致', () => {
+    const index = buildSiteIndex([
+      note('甲.md', '[[乙]] [[丙]]'),
+      note('乙.md', '---\ndraft: True\n---\n'),
+      note('丙.md', '---\ndraft: TRUE\n---\n'),
+    ]);
+
+    expect(index.links).toEqual([]);
+    expect(index.broken).toEqual([
+      { from: '甲', target: '乙' },
+      { from: '甲', target: '丙' },
+    ]);
+    expect(index.drafts.has('乙')).toBe(true);
+    expect(index.drafts.has('丙')).toBe(true);
+  });
 
   it('按文件名生成 id，草稿目标算失效链接', () => {
     const index = buildSiteIndex([
