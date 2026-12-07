@@ -11,7 +11,7 @@ const FONTS = [
 ];
 
 describe('collectChars', () => {
-  it('内容目录还不存在时，只返回额外文字和制表线', () => {
+  it('内容目录里的字和额外文字都算进集合，制表线总在', () => {
     const chars = collectChars([path.resolve('src/content')], ['非易失', '✅']);
     expect(chars.has('非')).toBe(true);
     expect(chars.has('─')).toBe(true);
@@ -22,9 +22,8 @@ describe('collectChars', () => {
 
 describe('checkCoverage', () => {
   it('每个字至少有一个字体能画；两边都没有的只有两个 emoji', () => {
-    // src/content 到 Task 3 才复制笔记进来；先用 ✅ ❌ 代表正文里会出现、
-    // 两个字体都没有的字。有内容之后这两个字仍然在笔记里，断言不变。
-    const chars = collectChars([path.resolve('src/content')], ['非易失', '搜索笔记', '✅', '❌']);
+    // ✅ ❌ 出现在笔记正文里，两个字体都没有；这是全站唯一允许缺的字。
+    const chars = collectChars([path.resolve('src/content')], ['非易失', '搜索笔记']);
     const { missingEverywhere } = checkCoverage({ fonts: FONTS, chars });
     expect(missingEverywhere.sort()).toEqual(['✅', '❌'].sort());
   });
