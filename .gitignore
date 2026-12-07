@@ -23,6 +23,10 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
+# 字体流水线：下载的源字体与中间产物，留在本机（子集 woff2 在 public/fonts/，进仓库）
+.fonts-src/
+fonts.tmp/
+
 # 界面原型（E:\blogs\原型）：页面和生成脚本进 git，下面这些是检查器的浏览器配置、截图、
 # 依赖和组件库的原样拷贝（37MB），留在本机，不进仓库。字体子集例外：它是原型的一部分。
 原型/.taste-skill/

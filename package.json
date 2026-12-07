@@ -9,9 +9,21 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "vitest run",
+    "fonts": "node scripts/fonts.mjs check",
+    "fonts:build": "node scripts/fonts.mjs build"
   },
   "dependencies": {
-    "astro": "^7.4.14"
+    "@astrojs/rss": "^4.0.20",
+    "astro": "^7.4.14",
+    "pagefind": "^1.6.0"
+  },
+  "devDependencies": {
+    "fontverter": "^2.1.0",
+    "mdast-util-from-markdown": "^2.1.0",
+    "opentype.js": "^2.0.0",
+    "subset-font": "^2.10.0",
+    "vitest": "^5.1.2"
   }
 }
