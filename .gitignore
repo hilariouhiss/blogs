@@ -20,6 +20,9 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
+# Obsidian 工作区状态（把 src/content/notes 当仓库打开时会产生，不该提交）
+.obsidian/
+
 # jetbrains setting folder
 .idea/
 

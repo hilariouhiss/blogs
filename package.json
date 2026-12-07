@@ -6,7 +6,9 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "predev": "node scripts/fonts.mjs check",
     "dev": "astro dev",
+    "prebuild": "node scripts/fonts.mjs check",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
