@@ -300,7 +300,7 @@ expect(backlinksOf('b', links, new Set(['c']), ['a', 'b', 'c', 'map'])).toEqual(
 
 **Files:**
 - Create: `src/layouts/Base.astro`、`src/styles/site.css`
-- Test: `tests/build/pages.test.ts`（读 `dist/` 的断言；先建 `scripts/verify-build.mjs` 的雏形由本任务起）
+- Test: `tests/build/pages.test.ts`（读 `dist/` 的断言）
 
 **Interfaces:**
 - Produces: `<Base title desc ogTitle? ogDesc? current?>` 输出 `<!doctype html><html lang="zh-CN">`、字体 CSS、`site.css`、导航（笔记/文章/标签/关于 + 「搜索笔记」）、页脚（两列导航 + 订阅源 + © 2026 非易失）、`<main id="top">`。导航当前页用 `aria-current="page"`。
