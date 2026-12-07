@@ -170,6 +170,8 @@ describe('首页', () => {
     const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     };
-    expect(pkg.scripts.build).toBe('astro build && pagefind --site dist');
+    expect(pkg.scripts.build).toBe(
+      'node scripts/scan-secrets.mjs && node scripts/fonts.mjs check && astro build && pagefind --site dist',
+    );
   });
 });

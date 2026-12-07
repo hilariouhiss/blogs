@@ -5,16 +5,17 @@
   "engines": {
     "node": ">=22.23.4"
   },
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "predev": "node scripts/fonts.mjs check",
     "dev": "astro dev",
-    "prebuild": "node scripts/fonts.mjs check",
-    "build": "astro build && pagefind --site dist",
+    "build": "node scripts/scan-secrets.mjs && node scripts/fonts.mjs check && astro build && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
     "fonts": "node scripts/fonts.mjs check",
-    "fonts:build": "node scripts/fonts.mjs build"
+    "fonts:build": "node scripts/fonts.mjs build",
+    "publish:list": "node scripts/list-publish.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.10",
