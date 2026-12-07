@@ -737,7 +737,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .rows .rows__name { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.45; }
   .rows--map .rows__name { font-size: 18px; }
   .map-rows .rows { grid-template-columns: minmax(0, 1fr); }
-  .map-figure { aspect-ratio: 330 / 300; }   /* 紧凑图的画框比例，14 单位标签约 13px */
+  .map-figure { aspect-ratio: 330 / 273; }   /* 紧凑图的画框比例：342px 宽时高 283，14 单位标签约 13px，整段地图正好一屏 */
   .map-svg--wide { display: none; }
   .map-svg--compact { display: block; }
   .map-grid { gap: var(--s-4); }
