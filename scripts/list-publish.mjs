@@ -9,7 +9,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const contentDir = path.join(root, 'src', 'content');
 
 const markdownFiles = (dir) => {
   let entries;
@@ -19,13 +18,15 @@ const markdownFiles = (dir) => {
     return [];
   }
   return entries.flatMap((entry) => {
+    // .obsidian、.trash 之类以 . 开头的路径不进任何清单：它们不是站点内容。
+    if (entry.name.startsWith('.')) return [];
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === '.obsidian' ? [] : markdownFiles(full);
+    if (entry.isDirectory()) return markdownFiles(full);
     return entry.name.endsWith('.md') ? [full] : [];
   });
 };
 
-// 与 src/lib/slug.ts 的 isDraft 一致：属性里 draft 为 true，或路径在 收件箱/ 下。
+// 只读 frontmatter 的 draft；收件箱由调用处按路径判断（笔记和文章一视同仁）。
 const isDraft = (markdown) => {
   const frontmatter = markdown.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
   if (frontmatter === undefined) return false;
@@ -34,13 +35,14 @@ const isDraft = (markdown) => {
 
 /**
  * 返回 { public: { file }[], private: { file, reason }[] }，
- * file 是相对仓库根的正斜杠路径。
+ * file 是相对 base 的正斜杠路径。base 默认为仓库根；测试用临时目录。
  */
-export function classify() {
+export function classify(base = root) {
+  const contentDir = path.join(base, 'src', 'content');
   const files = markdownFiles(contentDir).sort();
   const result = { public: [], private: [] };
   for (const full of files) {
-    const file = path.relative(root, full).split(path.sep).join('/');
+    const file = path.relative(base, full).split(path.sep).join('/');
     const relative = path.relative(contentDir, full).split(path.sep).join('/');
     const segments = relative.split('/');
     const markdown = fs.readFileSync(full, 'utf8');
@@ -53,7 +55,9 @@ export function classify() {
       else if (rest.includes('收件箱')) reason = '收件箱（草稿）';
       else if (isDraft(markdown)) reason = '草稿（draft: true）';
     } else if (segments[0] === 'articles') {
-      if (isDraft(markdown)) reason = '草稿（draft: true）';
+      // 与 src/lib/slug.ts 的 isDraft 一致：文章放在 收件箱/ 下同样不发布。
+      if (segments.slice(1).includes('收件箱')) reason = '收件箱（草稿）';
+      else if (isDraft(markdown)) reason = '草稿（draft: true）';
     } else {
       // 笔记、文章之外的内容集合不会被网站读取，等于不发布。
       reason = '不在内容集合里';

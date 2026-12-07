@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { parseAllowlist, scanFileHits, scanText } from '../scripts/scan-secrets.mjs';
+import { describe, it, expect, afterAll } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseAllowlist, run, scanFileHits, scanText } from '../scripts/scan-secrets.mjs';
 
 // 规则按设计文档 6.6：十六进制常量与普通网址不算命中，真密钥样式与内网地址算。
 describe('scanText', () => {
@@ -91,5 +94,75 @@ describe('scan-secrets.allow', () => {
     expect(() => parseAllowlist('src/content/notes/示例.md 少了行号\n')).toThrow(
       'scan-secrets.allow',
     );
+  });
+});
+
+const roots: string[] = [];
+
+const makeBase = () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-secrets-'));
+  roots.push(base);
+  return base;
+};
+
+const write = (base: string, relative: string, text: string) => {
+  const full = path.join(base, relative);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, text);
+};
+
+afterAll(() => {
+  for (const base of roots) fs.rmSync(base, { recursive: true, force: true });
+});
+
+describe('run（命令行入口）', () => {
+  it('命中返回 1，并跳过 .obsidian/.trash 下的文件', () => {
+    const base = makeBase();
+    write(base, 'src/content/notes/命中.md', '第一行\npassword: demo\n');
+    write(base, 'src/content/notes/.obsidian/秘密.md', 'password: hidden\n');
+    write(base, 'src/content/notes/.trash/旧.md', 'password: trash\n');
+
+    const logs: string[] = [];
+    const errors: string[] = [];
+    const code = run({
+      base,
+      log: (line: string) => logs.push(line),
+      error: (line: string) => errors.push(line),
+    });
+
+    expect(code).toBe(1);
+    expect(errors.some((line) => line.startsWith('src/content/notes/命中.md:2 '))).toBe(true);
+    expect(
+      [...logs, ...errors].some((line) => line.includes('.obsidian') || line.includes('.trash')),
+    ).toBe(false);
+  });
+
+  it('白名单里的命中返回 0，但仍然打印', () => {
+    const base = makeBase();
+    write(base, 'src/content/notes/命中.md', '第一行\npassword: demo\n');
+    write(base, 'scan-secrets.allow', 'src/content/notes/命中.md:2 示例值\n');
+
+    const logs: string[] = [];
+    const errors: string[] = [];
+    const code = run({
+      base,
+      log: (line: string) => logs.push(line),
+      error: (line: string) => errors.push(line),
+    });
+
+    expect(code).toBe(0);
+    expect(logs.some((line) => line.includes('命中.md:2') && line.includes('白名单：示例值'))).toBe(
+      true,
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('干净的内容返回 0；没有内容目录返回 2', () => {
+    const clean = makeBase();
+    write(clean, 'src/content/notes/好.md', '# 好\n');
+    const code = run({ base: clean, log: () => {}, error: () => {} });
+    expect(code).toBe(0);
+
+    expect(run({ base: makeBase(), log: () => {}, error: () => {} })).toBe(2);
   });
 });

@@ -43,11 +43,12 @@ GitHub Actions 在推送后自动发布到 GitHub Pages。
 
 ```bash
 pnpm install
-astro dev --background
+pnpm astro dev --background
 ```
 
 按终端给出的地址打开，通常是 <http://localhost:4321/blogs/>。
-后台服务用 `astro dev status` 看状态、`astro dev logs` 看日志、`astro dev stop` 停止。
+后台服务用 `pnpm astro dev status` 看状态、`pnpm astro dev logs` 看日志、
+`pnpm astro dev stop` 停止。
 
 开发服务器没有搜索索引：Pagefind 只在 `pnpm build` 之后扫描生成的页面。
 要在本地试搜索，先构建再预览：
@@ -65,7 +66,9 @@ pnpm build && pnpm preview
 pnpm fonts        # 同 node scripts/fonts.mjs check
 ```
 
-新写的正文出现字体里没有的字时，检查会列出缺字并让构建失败。这时重新生成子集：
+新写的正文出现两个字体的字符表里都没有的字时（`✅`、`❌` 除外），检查会列出这个字
+并让构建失败；只有一个字体缺的字只会打印出来，页面上会落到另一个字体上。
+这时重新生成子集：
 
 ```bash
 pnpm fonts:build
@@ -102,7 +105,7 @@ node scripts/list-publish.mjs    # 或 pnpm publish:list
 - **不公开**：模板、首页草稿、收件箱里的草稿、标了 `draft: true` 的文件。
 
 当前是 29 篇公开（27 篇领域笔记 + 1 篇领域地图 + 1 篇《知识库使用指南》）、4 个模板不公开。
-发布前养成的习惯：先跑 `node scripts/list-publish.mjs` 和对 `pnpm build`（第一步就是脱敏扫描），
+发布前养成的习惯：先跑 `node scripts/list-publish.mjs` 和 `pnpm build`（第一步就是脱敏扫描），
 再 `git diff --stat` 看一眼这次改动涉及哪些文件，确认没有把草稿或不该公开的内容带上去。
 
 ## 脱敏扫描
@@ -148,8 +151,8 @@ src/content/notes/某篇笔记.md:12 厂商手册里的示例密钥，不是真�
 
 | 命令 | 作用 |
 | --- | --- |
-| `astro dev --background` | 后台启动开发服务器 |
-| `astro dev stop` / `status` / `logs` | 管理后台开发服务器 |
+| `pnpm astro dev --background` | 后台启动开发服务器 |
+| `pnpm astro dev stop` / `status` / `logs` | 管理后台开发服务器 |
 | `pnpm build` | 脱敏扫描 → 字体检查 → 构建 → 搜索索引，输出到 `dist/` |
 | `pnpm preview` | 预览 `dist/` 里的构建结果 |
 | `pnpm test` | 运行测试（构建产物相关的断言需要先 `pnpm build`） |

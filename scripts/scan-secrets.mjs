@@ -73,7 +73,7 @@ export function scanFileHits(file, text, allowed = new Map()) {
   });
 }
 
-/** 递归收集目录下的 .md；.obsidian 是编辑器状态，不扫。 */
+/** 递归收集目录下的 .md；以 . 开头的目录和文件（.obsidian、.trash）不扫。 */
 const markdownFiles = (dir) => {
   let entries;
   try {
@@ -82,8 +82,9 @@ const markdownFiles = (dir) => {
     return [];
   }
   return entries.flatMap((entry) => {
+    if (entry.name.startsWith('.')) return [];
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === '.obsidian' ? [] : markdownFiles(full);
+    if (entry.isDirectory()) return markdownFiles(full);
     return entry.name.endsWith('.md') ? [full] : [];
   });
 };
@@ -96,43 +97,54 @@ export const scanTargets = (base = root) => {
   return files.sort();
 };
 
-const main = () => {
-  const allowFile = path.join(root, 'scan-secrets.allow');
+/**
+ * 跑一遍扫描并返回退出码（0 干净、1 有致命命中、2 没有内容）。
+ * 测试用 base 指向临时目录；log/error 可换成收集器，CLI 用 console。
+ */
+export function run({
+  base = root,
+  allowFile = path.join(base, 'scan-secrets.allow'),
+  log = console.log,
+  error = console.error,
+} = {}) {
   const allowed = fs.existsSync(allowFile)
     ? parseAllowlist(fs.readFileSync(allowFile, 'utf8'))
     : new Map();
 
-  const files = scanTargets(root);
+  const files = scanTargets(base);
   if (files.length === 0) {
-    console.error('脱敏扫描：没有找到 src/content 下的 Markdown。');
-    process.exitCode = 2;
-    return;
+    error('脱敏扫描：没有找到 src/content 下的 Markdown。');
+    return 2;
   }
 
   const fatal = [];
   const permitted = [];
   for (const file of files) {
-    const relative = path.relative(root, file).split(path.sep).join('/');
+    const relative = path.relative(base, file).split(path.sep).join('/');
     const hits = scanFileHits(relative, fs.readFileSync(file, 'utf8'), allowed);
     for (const hit of hits) (hit.allowed ? permitted : fatal).push(hit);
   }
 
   for (const hit of permitted) {
-    console.log(`${hit.file}:${hit.line} ${hit.rule}（白名单：${hit.reason}）`);
+    log(`${hit.file}:${hit.line} ${hit.rule}（白名单：${hit.reason}）`);
   }
   for (const hit of fatal) {
-    console.error(`${hit.file}:${hit.line} ${hit.rule}`);
+    error(`${hit.file}:${hit.line} ${hit.rule}`);
   }
   if (fatal.length > 0) {
-    console.error(
+    error(
       `脱敏扫描：${fatal.length} 处命中。删掉这些内容，或在 scan-secrets.allow 里写明路径、行号与原因。`,
     );
-    process.exitCode = 1;
-    return;
+    return 1;
   }
-  console.log(
+  log(
     `脱敏扫描：${files.length} 个文件，${permitted.length > 0 ? `${permitted.length} 处已在白名单，` : ''}无新命中。`,
   );
+  return 0;
+}
+
+const main = () => {
+  process.exitCode = run();
 };
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
