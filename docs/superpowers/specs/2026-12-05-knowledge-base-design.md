@@ -258,7 +258,7 @@ src/content/
 配套的改动：
 
 - `README.md` 改写成本项目的说明：怎么写、怎么预览、怎么发布、哪些文件会公开、缺字时怎么重新生成字体。
-- `package.json` 的构建命令改成“脱敏扫描、字体检查、构建、生成搜索索引”，再加 `predev` 和 `prebuild` 跑字体检查。加 `packageManager` 字段，固定 pnpm 版本，让线上构建和本机一致。
+- `package.json` 的构建命令改成“脱敏扫描、字体检查、构建、生成搜索索引”，`predev` 跑字体检查；构建命令里字体检查写一次就够（不设 `prebuild`，否则它会在脱敏扫描之前跑、并把检查跑两遍）。加 `packageManager` 字段，固定 pnpm 版本，让线上构建和本机一致。
 - 新增 `scripts/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/fonts.mjs build`：下载源字体到 `.fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `原型/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
 - `.gitignore` 加上 `.obsidian/` 和 `.fonts-src/`。
 - 删掉起步模板的 `Welcome.astro` 和两个 svg 素材。`AGENTS.md` 保留。
