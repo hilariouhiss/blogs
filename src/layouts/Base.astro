@@ -1,0 +1,98 @@
+---
+import '../styles/site.css';
+
+interface Props {
+  /** 页面名，拼在「｜非易失」前面 */
+  title: string;
+  desc: string;
+  ogTitle?: string;
+  ogDesc?: string;
+  /** 导航里的当前页：笔记、文章、标签、关于 */
+  current?: 'notes' | 'articles' | 'tags' | 'about';
+}
+
+const { title, desc, ogTitle, ogDesc, current } = Astro.props;
+const base = import.meta.env.BASE_URL;   // 结尾带斜杠，例如 /blogs/
+const url = (path = '') => `${base}${path}`;
+
+const nav = [
+  { key: 'notes', label: '笔记', href: url('notes/') },
+  { key: 'articles', label: '文章', href: url('articles/') },
+  { key: 'tags', label: '标签', href: url('tags/') },
+  { key: 'about', label: '关于', href: url('about/') },
+] as const;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}｜非易失</title>
+    <meta name="description" content={desc} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={ogTitle ?? `${title}｜非易失`} />
+    <meta property="og:description" content={ogDesc ?? desc} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#eef0f3" />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={url('favicon.ico')} />
+    <link rel="stylesheet" href={`${import.meta.env.BASE_URL}fonts/fonts.css`} />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav__bar">
+        <a class="skip-link" href="#top">跳到正文</a>
+        <a class="nav__logo" href={base}><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>
+        <nav class="nav__links" aria-label="主导航">
+          {nav.map((item) => (
+            <div class="nav__item">
+              <a class="nav__link" href={item.href} aria-current={current === item.key ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </div>
+          ))}
+        </nav>
+        <div class="nav__actions">
+          <a class="btn btn--primary" href={`${base}#search`}>搜索笔记</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <slot />
+    </main>
+
+    <footer class="footer" aria-label="页脚">
+      <div class="wrap">
+        <div class="footer__grid">
+          <div class="footer__brand">
+            <a class="nav__logo" href={base}><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>
+            <p class="footer__lede">27 篇嵌入式笔记，6 个主题。</p>
+          </div>
+          <div class="footer__col">
+            <h3>笔记</h3>
+            <ul>
+              <li><a href={`${base}#map`}>领域地图</a></li>
+              <li><a href={`${base}#latest`}>先读这 6 篇</a></li>
+              <li><a href={url('notes/')}>全部笔记</a></li>
+            </ul>
+          </div>
+          <div class="footer__col">
+            <h3>浏览</h3>
+            <ul>
+              <li><a href={url('tags/')}>标签</a></li>
+              <li><a href={url('articles/')}>文章</a></li>
+              <li><a href={url('about/')}>关于</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer__legal">
+          <a href={url('rss.xml')}>订阅源</a>
+          <span>© 2026 非易失</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
