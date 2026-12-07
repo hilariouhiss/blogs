@@ -389,7 +389,7 @@ expect(match(n, 'CAN FD')).toBe(false);
 // tests/build/list.test.ts
 const p = html('notes/index.html');
 expect(p).toContain('id="rtos"');                    // 主题锚点
-expect(p).toContain('data-tags="rtos|freertos|");    // 行上带标签，供 ?tag= 过滤
+expect(p).toContain('data-tags="rtos|freertos");    // 行上带标签，供 ?tag= 过滤
 expect(p).toContain('领域地图');                      // 第一组
 expect(p).toContain('未标领域');                      // 使用指南在最后一组
 ```
@@ -421,7 +421,7 @@ expect(p).toContain('未标领域');                      // 使用指南在最�
 ```ts
 expect(html('tags/index.html')).toContain('101 个标签');
 expect(html('tags/rtos/index.html')).toContain('FreeRTOS 任务切换');
-expect(html('tags/%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE/index.html')).toContain('CAN');
+expect(html('tags/通信协议/index.html')).toContain('CAN');
 ```
 
 - [ ] **Step 2: 运行，确认失败** → FAIL。
