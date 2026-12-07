@@ -25,3 +25,20 @@ export function siteStats(entries: readonly StatsEntry[]): SiteStats {
   const domains = new Set(topicNotes.map((entry) => entry.domain?.trim()));
   return { notes: topicNotes.length, topics: domains.size };
 }
+
+export interface LinkLike {
+  from: string;
+  to: string;
+}
+
+/**
+ * 首页「双链和标签」里的双链数：只数两端都是领域笔记（concept）的链接。
+ * 领域地图那篇的 27 条是它列的阅读清单，不是笔记之间的引用，不算；
+ * 《知识库使用指南》没有 domain，它的链接也不算。现在这个数是 255。
+ */
+export function conceptLinkCount(
+  links: readonly LinkLike[],
+  conceptIds: ReadonlySet<string>,
+): number {
+  return links.filter(({ from, to }) => conceptIds.has(from) && conceptIds.has(to)).length;
+}

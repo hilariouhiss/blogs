@@ -467,3 +467,267 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .tags-grid { grid-template-columns: minmax(0, 1fr); }
   .tags-grid + .tags-grid { margin-top: var(--s-7); }
 }
+
+/* ---------------------------------------------------------------- 13. 首页（五屏）
+   照原型 index.html 与 site.css 第 3–9 节排：第一屏 hero（左边文字与搜索、右边搜索结果窗口），
+   第二屏领域地图，第三屏双链和标签，第四屏先读这 6 篇，第五屏页脚。
+   1440 下五屏各占一屏；390 下也是各占一屏，装不下的内容按原型的规则收起（见每块末尾的窄屏规则）。
+   版心、字号、圆角与配色都用本文件第 1 节的 token，不引原型 assets 里的任何文件。 */
+
+/* 第一屏：标题在左五格，窗口在右六格（从第 7 格起），像原型一样把右下两边伸出画框裁掉。 */
+.home-hero { min-height: calc(100svh - var(--nav)); padding: var(--s-7) 0 var(--s-8); display: grid; grid-template-rows: 1fr; }
+.home-hero > .wrap { height: 100%; }
+.hero__grid {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter);
+  align-items: stretch;
+}
+.hero__text { grid-column: 1 / span 5; align-self: start; min-width: 0; }
+.hero__text > * + * { margin-top: var(--s-5); }
+.hero__text h1 { font-size: clamp(40px, 3.048vw + 28.11px, 72px); line-height: 1.02; }
+.hero__lead { font-size: clamp(17px, 0.286vw + 15.89px, 20px); line-height: 1.5; max-width: 42ch; }
+
+.hero__media {
+  grid-column: 7 / span 6; position: relative; overflow: hidden; min-height: 0; height: 100%;
+  border-radius: var(--r-lg); background: var(--surface);
+}
+
+/* 搜索框：标签在上，输入框 48px，按钮是站里的主按钮。 */
+.hero-search { display: grid; gap: var(--s-2); }
+.hero-search label { font-size: var(--t-small); font-weight: 500; color: var(--ink); }
+.hero-search__row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.hero-search input {
+  flex: 1 1 200px; min-width: 0; height: 48px; padding: 0 var(--s-4);
+  font: 400 16px/1 var(--font-text); color: var(--ink); background: #fff;
+  border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); border-radius: var(--r-sm);
+}
+.hero-search input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+
+/* 搜索结果窗口：白底、圆角，从画框右下伸出，被裁处溶进底色（原型 .stage--fade-br）。 */
+.kb-stage { position: absolute; inset: 0; z-index: 1; }
+.kb-stage {
+  -webkit-mask:
+    linear-gradient(to bottom, #000 calc(100% - 64px), transparent calc(100% - 4px)),
+    linear-gradient(to right, #000 calc(100% - 72px), transparent calc(100% - 4px));
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(to bottom, #000 calc(100% - 64px), transparent calc(100% - 4px)),
+    linear-gradient(to right, #000 calc(100% - 72px), transparent calc(100% - 4px));
+  mask-composite: intersect;
+}
+.kb-window {
+  position: absolute; left: 40px; top: 40px; right: -48px; bottom: -64px;
+  display: flex; flex-direction: column; min-height: 0; text-align: left;
+  background: #fff; color: var(--ink);
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: 12px;
+  font: 400 14px/1.5 var(--font-text);
+}
+.kb-window__bar {
+  display: flex; align-items: center; gap: var(--s-3); padding: 14px 20px; flex: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+  font-size: 13px; color: var(--muted);
+}
+.kb-window__crumb i { font-style: normal; margin-inline: 4px; }
+.kb-window__crumb b { color: var(--ink); font-weight: 500; }
+.kb-window__q {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent); border-radius: var(--r-sm);
+  color: var(--ink); font: 400 13px/1.3 var(--font-mono);
+}
+.kb-window__icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.kb-window__body { display: grid; grid-template-columns: 184px minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+.kb-window__side {
+  display: grid; align-content: start; gap: 2px; padding: 16px 12px;
+  border-right: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.kb-window__nav { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+.kb-window__nav em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kb-window__nav.is-on { background: color-mix(in oklab, var(--ink) 8%, transparent); font-weight: 500; }
+.kb-window__main { padding: 16px 20px 0; min-width: 0; }
+.kb-window__count { margin: 0; font-size: 13px; color: var(--muted); }
+.kb-window__list { margin: 12px 0 0; }
+.kb-row {
+  display: grid; gap: 4px; padding: 12px 0; color: inherit; text-decoration: none;
+  border-top: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.kb-row__t { font-weight: 500; font-size: 15px; line-height: 1.45; }
+.kb-row__s { font-size: 14px; line-height: 1.6; color: #3f454e; }
+.kb-row__m { font-size: 12px; color: var(--muted); }
+.kb-row__s mark {
+  background: none; color: var(--ink); font-weight: 500;
+  text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
+.kb-row:hover .kb-row__t, .kb-row:focus-visible .kb-row__t { color: var(--accent); }
+.kb-window__empty { margin: 12px 0 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.kb-window__empty code { font-size: 13px; }
+
+/* 窗口左下角的小卡：领域名和三个事实；宽度与窗口侧栏相当，落在窗口的框里。 */
+.hero__media .ly-float {
+  position: absolute; z-index: 2; left: 56px; bottom: 24px; width: 160px;
+  display: grid; gap: var(--s-1); padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+}
+.ly-float__row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); font-size: var(--t-small); color: var(--muted); }
+.ly-float__facts { display: grid; gap: 2px; }
+.ly-float__facts span { font-size: var(--t-small); font-weight: 500; }
+
+/* 第二屏起：每一节一屏，标题在上，画框伸到这一屏的底线。 */
+.home-section {
+  min-height: 100svh; padding: 120px 0 72px;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr;
+}
+.home-section > .wrap { height: 100%; min-height: 0; }
+.nb { white-space: nowrap; }
+
+/* 第二屏：地图。标题与六行在左五格，画框与一句话在右六格（第 7 格起），右列到底线。 */
+.map-grid {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter);
+  grid-template-rows: auto minmax(0, 1fr); align-content: stretch;
+}
+.map-head { grid-column: 1 / span 5; grid-row: 1; }
+.map-rows { grid-column: 1 / span 5; grid-row: 2; }
+.map-side { grid-column: 7 / span 6; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
+.map-note { display: grid; gap: var(--s-3); flex: none; }
+.map-note p { margin: 0; max-width: 46ch; font-size: var(--t-small); line-height: 1.7; color: var(--muted); }
+
+.rows--map > li { padding-block: var(--s-5); }
+.rows--map .rows__name { font-size: 20px; }
+.rows--latest > li { padding-block: var(--s-5); }
+.rows--tags > li { padding-block: var(--s-2); }
+
+/* 地图的画框：灰色地面上一张静止的示意图；桌面撑满右列，窄屏至少 80% 宽那么高。 */
+.map-figure {
+  position: relative; margin: 0; flex: 1 1 0; min-height: 0; overflow: clip;
+  display: flex; align-items: center; justify-content: center; padding: clamp(16px, 3vw, 48px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+}
+.map-svg { width: 100%; height: 100%; max-height: 100%; }
+.map-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.map-ring--outer { stroke: color-mix(in oklab, var(--ink) 7%, transparent); }
+.map-ring--inner { fill: color-mix(in oklab, var(--ink) 3%, transparent); }
+.map-spoke { stroke: color-mix(in oklab, var(--accent) 45%, transparent); stroke-width: 1.2; }
+.map-hub { fill: var(--ink); }
+.map-node { fill: #fff; stroke: color-mix(in oklab, var(--ink) 16%, transparent); stroke-width: 1; }
+.map-node.is-on { stroke: color-mix(in oklab, var(--accent) 55%, transparent); stroke-width: 1.5; }
+.map-label { font: 400 14px var(--font-text); fill: var(--ink); }
+.map-label--hub { fill: var(--bg); font-weight: 500; }
+
+/* 第三屏：双链和标签。三列八行（24 个），最后一行的三个数字贴在这一屏的底线。 */
+#tags > .wrap { display: flex; flex-direction: column; }
+.tags-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s-7); row-gap: 0; }
+.tags-cols + .link { margin-top: var(--s-5); align-self: flex-start; }
+#tags .stats { margin-top: auto; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s-5) var(--gutter); }
+.stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s-2); }
+.t-stat {
+  font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 1vw + 22px, 36px);
+  line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+}
+
+/* 第四屏：先读这 6 篇。左边六行（第 1–5 格），右边笔记预览卡片（第 7 格起）。 */
+.latest-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: stretch; }
+.latest-list { grid-column: 1 / span 5; display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
+.latest-list .rows--latest { margin-top: var(--s-2); }
+.latest-list > .link { margin-top: auto; align-self: flex-start; }
+.note-preview { grid-column: 7 / span 6; min-height: 0; }
+.note-frame {
+  position: relative; height: 100%; min-height: 0; overflow: clip; padding: clamp(20px, 4vw, 48px);
+  display: flex; align-items: flex-start; justify-content: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 96px), transparent calc(100% - 8px));
+  mask: linear-gradient(to bottom, #000 calc(100% - 96px), transparent calc(100% - 8px));
+}
+.note-card {
+  width: 100%; align-self: stretch; display: grid; align-content: start; gap: var(--s-3);
+  padding: var(--s-5); background: #fff; color: var(--ink);
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: 12px;
+  font: 400 15px/1.7 var(--font-text);
+}
+.note-card p { margin: 0; }
+.note-card__kicker { font-size: 13px; color: var(--muted); }
+.note-card__title { font: 400 24px/1.4 var(--font-display); letter-spacing: -0.01em; }
+.note-card__summary { padding-left: 12px; border-left: 2px solid var(--accent); color: #3f454e; }
+.note-card__code {
+  margin: 0; padding: var(--s-4); border-radius: 8px; background: var(--bg); color: var(--ink);
+  font: 400 13px/1.6 var(--font-mono); white-space: pre; overflow: hidden;
+}
+
+/* 第五屏：页脚。反色的地面上：一句总结与按钮、站名大字、两列导航。 */
+.footer--closing {
+  min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr;
+  padding-block: 120px var(--s-6);
+}
+.footer--closing > .wrap { display: flex; flex-direction: column; height: 100%; }
+.closing__cta { display: flex; flex-direction: column; gap: var(--s-6); flex: 1 1 auto; min-height: 0; }
+.closing__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-6); }
+.closing__head h2 { max-width: 20ch; }
+.closing__head .t-lead { margin-top: var(--s-3); max-width: 42ch; color: var(--ink); }
+.close__word {
+  margin-top: auto; margin-bottom: -0.14em;
+  font: 400 clamp(64px, 14.5vw, 216px)/1 var(--font-display);
+  letter-spacing: -0.01em; white-space: nowrap; overflow: clip;
+}
+.footer--closing .footer__grid { margin-top: var(--s-8); }
+.footer--closing .footer__legal { margin-top: var(--s-7); }
+
+/* 较窄的桌面（1024–1279）：窗口放不下侧栏，小卡会盖住结果，都收起；地图画框要够高。 */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .kb-window__side, .hero__media .ly-float { display: none; }
+  .kb-window__body { grid-template-columns: minmax(0, 1fr); }
+  .map-figure { min-height: 100%; }
+  .rows--map > li, .rows--latest > li { padding-block: var(--s-4); }
+  .note-card__code { font-size: 12px; }
+}
+
+/* 平板竖放及更窄：地图叠成标题、两列主题、画框；标签只留最常用的一列；先读与预览上下排。 */
+@media (max-width: 1023px) {
+  .home-hero { padding-block: var(--s-6) var(--s-8); }
+  .hero__grid { display: flex; flex-direction: column; gap: var(--s-6); }
+  .hero__media { flex: 1 1 0; min-height: 240px; height: auto; }
+  .map-grid { display: flex; flex-direction: column; gap: var(--s-6); }
+  .map-rows .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-6); }
+  .map-note p { display: none; }
+  .map-figure { flex: none; aspect-ratio: 5 / 4; min-height: 0; }
+  .rows--map > li { padding-block: var(--s-3); }
+  .tags-cols { grid-template-columns: minmax(0, 1fr); }
+  .tags-cols .tags-col:not(:first-child) { display: none; }
+  .latest-grid { display: flex; flex-direction: column; gap: var(--s-6); }
+  .note-frame { aspect-ratio: 5 / 4; height: auto; -webkit-mask: none; mask: none; }
+}
+
+/* 手机：每一屏都装得下，可点的行至少 44px 高。 */
+@media (max-width: 639px) {
+  .home-hero { padding-block: var(--s-5) var(--s-7); }
+  .home-section { padding-block: 96px 48px; }
+  #map { padding-block: 80px 40px; }
+  .kb-window { left: 16px; top: 16px; right: -24px; bottom: -32px; }
+  .kb-window__side { display: none; }
+  .kb-window__body { grid-template-columns: minmax(0, 1fr); }
+  .hero__media .ly-float { display: none; }
+  .hero-search__row .btn { flex: 1 1 100%; }
+  .rows > li { padding-block: 0; }
+  .rows .rows__name { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.45; }
+  .rows--map .rows__name { font-size: 18px; }
+  .map-rows .rows { grid-template-columns: minmax(0, 1fr); }
+  .map-figure { aspect-ratio: 5 / 4; }
+  .map-grid { gap: var(--s-4); }
+  .map-note { display: none; }
+  .tags-cols .tags-col:not(:first-child), .tags-cols .tags-col > li:nth-child(n + 7) { display: none; }
+  #tags .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); }
+  #tags .stats .t-small { font-size: 13px; }
+  #latest { padding-block: 72px var(--s-5); }
+  .latest-list { gap: var(--s-3); }
+  .latest-grid { gap: var(--s-4); }
+  .rows--latest .rows__value { display: none; }
+  .note-frame { aspect-ratio: auto; height: auto; padding: var(--s-3); }
+  .note-card { gap: var(--s-2); padding: var(--s-4); }
+  .note-card__title { font-size: 18px; }
+  .note-card__summary { font-size: 14px; }
+  .note-card__code { display: none; }   /* 手机上只留标题和一句话，字符画放不下 */
+  .link { min-height: 44px; }
+  .footer--closing { padding-block: 96px var(--s-5); }
+  .closing__head { flex-direction: column; gap: var(--s-5); }
+  .closing__head .btn { width: 100%; }
+  .close__word { font-size: clamp(56px, 19vw, 96px); }
+}

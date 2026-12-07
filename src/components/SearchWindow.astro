@@ -1,0 +1,68 @@
+---
+// 首页第一屏右边那扇窗口：网站自己的搜索结果。构建时先放 `PendSV` 的示例结果
+// （用 match() 在笔记数据上算，和浏览器里空输入时看到的一样），输入时由 search.ts 换成真结果。
+// 类名照原型，但不带组件库：白底、圆角、左侧主题栏、右侧结果列表，右下两边伸出画框被裁掉。
+
+export interface SearchRow {
+  title: string;
+  href: string;
+  topic: string;
+  /** 片段，命中处已包好 <mark>；由调用方转义，只有 mark 是标签。 */
+  excerpt: string;
+}
+
+interface Props {
+  /** 左侧六个主题与篇数。 */
+  topics: { label: string; count: number }[];
+  /** 左下角小卡片上的三个事实。 */
+  facts: string[];
+  /** 示例查询。 */
+  query: string;
+  /** 匹配的篇数（列表只列前 6 条）。 */
+  total: number;
+  rows: SearchRow[];
+}
+
+const { topics, facts, query, total, rows } = Astro.props;
+---
+
+<div class="hero__media" aria-label="搜索结果窗口">
+  <div class="kb-stage">
+    <div class="kb-window" role="group" aria-label="搜索结果示意：左边是六个主题，右边是匹配的笔记，每篇带一句话和主题。">
+      <div class="kb-window__bar">
+        <span class="kb-window__crumb">非易失 <i>/</i> <b>笔记</b></span>
+        <span class="kb-window__q">
+          <svg class="kb-window__icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+          <span data-search-q>{query}</span>
+        </span>
+      </div>
+      <div class="kb-window__body">
+        <div class="kb-window__side" aria-hidden="true">
+          {topics.map((topic, index) => (
+            <span class={`kb-window__nav${index === 1 ? ' is-on' : ''}`}>{topic.label}<em>{topic.count}</em></span>
+          ))}
+        </div>
+        <div class="kb-window__main">
+          <p class="kb-window__count" data-search-count role="status">{total} 篇笔记匹配</p>
+          <ul class="kb-window__list" data-search-list>
+            {rows.map((row) => (
+              <li>
+                <a class="kb-row" tabindex="-1" href={row.href}>
+                  <span class="kb-row__t">{row.title}</span>
+                  <span class="kb-row__s" set:html={row.excerpt}></span>
+                  <span class="kb-row__m">{row.topic}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ly-float">
+    <div class="ly-float__row"><span>嵌入式软件开发</span></div>
+    <div class="ly-float__facts">
+      {facts.map((fact) => <span>{fact}</span>)}
+    </div>
+  </div>
+</div>

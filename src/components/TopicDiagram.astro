@@ -1,0 +1,92 @@
+---
+// 领域地图的示意图：十二列网格上的中心点与六个分支，静止的内联 SVG。
+// 六个标签与首页主题行同名同序（MCU 基础、RTOS、存储与升级、通信协议、工具链与调试、硬件基础），
+// 中心是「嵌入式软件开发」。没有任何脚本与动效，打印和读屏都按一张图处理。
+
+interface Props {
+  topics: { label: string; count: number }[];
+}
+
+const { topics } = Astro.props;
+
+// 中心与六个分支的锚点（viewBox 560×400 的坐标），与主题顺序一一对应：
+// MCU 基础在右上、RTOS 在右、存储与升级在右下、通信协议在左下、工具链与调试在左、硬件基础在左上。
+const CENTER = { x: 280, y: 200 };
+const SPOKES = [
+  { x: 420, y: 92 },
+  { x: 472, y: 200 },
+  { x: 420, y: 308 },
+  { x: 145, y: 308 },
+  { x: 88, y: 200 },
+  { x: 145, y: 92 },
+];
+
+/** 中文一个字一格，拉丁字母窄一些；字号 14，左右各留 12。 */
+const widthOf = (label: string): number => {
+  const units = [...label].reduce((sum, char) => sum + (/[\u3400-\u9fff]/.test(char) ? 14 : 8), 0);
+  return Math.max(58, units + 26);
+};
+
+const centreWidth = widthOf('嵌入式软件开发');
+
+const alt =
+  '嵌入式软件开发分六个主题：' +
+  topics.map((topic) => `${topic.label} ${topic.count} 篇`).join('、') +
+  '。';
+---
+
+<figure class="map-figure">
+  <svg
+    class="map-svg"
+    viewBox="0 0 560 400"
+    role="img"
+    aria-label={alt}
+    preserveAspectRatio="xMidYMid meet"
+  >
+    <g aria-hidden="true">
+      <circle cx={CENTER.x} cy={CENTER.y} r="168" class="map-ring map-ring--outer" />
+      <circle cx={CENTER.x} cy={CENTER.y} r="112" class="map-ring" />
+      <circle cx={CENTER.x} cy={CENTER.y} r="58" class="map-ring map-ring--inner" />
+    </g>
+
+    <g aria-hidden="true">
+      {SPOKES.map((spoke) => (
+        <line x1={CENTER.x} y1={CENTER.y} x2={spoke.x} y2={spoke.y} class="map-spoke" />
+      ))}
+    </g>
+
+    <g aria-hidden="true">
+      <rect
+        x={CENTER.x - centreWidth / 2}
+        y={CENTER.y - 21}
+        width={centreWidth}
+        height="42"
+        rx="7"
+        class="map-hub"
+      />
+      <text x={CENTER.x} y={CENTER.y} class="map-label map-label--hub" text-anchor="middle" dominant-baseline="central">
+        嵌入式软件开发
+      </text>
+    </g>
+
+    {topics.map((topic, index) => {
+      const spoke = SPOKES[index] ?? CENTER;
+      const width = widthOf(topic.label);
+      return (
+        <g aria-hidden="true">
+          <rect
+            x={spoke.x - width / 2}
+            y={spoke.y - 15}
+            width={width}
+            height="30"
+            rx="6"
+            class:list={['map-node', index === 1 && 'is-on']}
+          />
+          <text x={spoke.x} y={spoke.y} class="map-label" text-anchor="middle" dominant-baseline="central">
+            {topic.label}
+          </text>
+        </g>
+      );
+    })}
+  </svg>
+</figure>

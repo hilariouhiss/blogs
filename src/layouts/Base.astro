@@ -7,14 +7,19 @@ import { siteStats } from '../lib/site-stats';
 interface Props {
   /** 页面名，拼在「｜非易失」前面 */
   title: string;
+  /** 浏览器标签页的完整标题；不写时是「title｜非易失」。首页用「非易失：…」的写法。 */
+  docTitle?: string;
   desc: string;
   ogTitle?: string;
   ogDesc?: string;
   /** 导航里的当前页：笔记、文章、标签、关于 */
   current?: 'notes' | 'articles' | 'tags' | 'about';
+  /** 首页那一栏页脚：一句总结、站名大字与两列导航，占一屏。内页用普通页脚。 */
+  closing?: boolean;
 }
 
-const { title, desc, ogTitle, ogDesc, current } = Astro.props;
+const { title, docTitle, desc, ogTitle, ogDesc, current, closing = false } = Astro.props;
+const pageTitle = docTitle ?? `${title}｜非易失`;
 const base = import.meta.env.BASE_URL;   // 结尾带斜杠，例如 /blogs/
 const url = (path = '') => `${base}${path}`;
 
@@ -41,10 +46,10 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{title}｜非易失</title>
+    <title>{pageTitle}</title>
     <meta name="description" content={desc} />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={ogTitle ?? `${title}｜非易失`} />
+    <meta property="og:title" content={ogTitle ?? pageTitle} />
     <meta property="og:description" content={ogDesc ?? desc} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#eef0f3" />
@@ -77,8 +82,21 @@ const nav = [
       <slot />
     </main>
 
-    <footer class="footer" data-pagefind-ignore aria-label="页脚">
+    <footer class:list={['footer', closing && 'footer--closing']} data-pagefind-ignore aria-label="页脚">
       <div class="wrap">
+        {closing && (
+          <div class="closing__cta">
+            <div class="closing__head">
+              <div>
+                <h2 id="close-h">记住一个词，就能找到那篇笔记</h2>
+                <p class="t-lead">标题、正文和标签一起搜，中文和英文标识符都行。</p>
+              </div>
+              <a class="btn btn--primary" href={`${base}#search`}>搜索笔记</a>
+            </div>
+            <p class="close__word" aria-hidden="true">非易失</p>
+          </div>
+        )}
+
         <div class="footer__grid">
           <div class="footer__brand">
             <a class="nav__logo" href={base}><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>

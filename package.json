@@ -9,7 +9,7 @@
     "predev": "node scripts/fonts.mjs check",
     "dev": "astro dev",
     "prebuild": "node scripts/fonts.mjs check",
-    "build": "astro build",
+    "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",

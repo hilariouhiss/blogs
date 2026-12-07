@@ -1,0 +1,252 @@
+---
+import { getCollection } from 'astro:content';
+import SearchWindow, { type SearchRow } from '../components/SearchWindow.astro';
+import TopicDiagram from '../components/TopicDiagram.astro';
+import Base from '../layouts/Base.astro';
+import { parseMap } from '../lib/map';
+import { excerptAround, match } from '../lib/match';
+import { firstDiagramOf, firstSentence, summaryOf } from '../lib/note-preview';
+import { MAP_TOPIC, UNFILED_TOPIC, noteGroups, noteRecords, noteSources } from '../lib/notes-data';
+import { conceptLinkCount, siteStats } from '../lib/site-stats';
+import { siteTags } from '../lib/tag-data';
+import { siteIndex } from '../lib/site-index';
+import { isDraft } from '../lib/slug';
+import { titleOf } from '../lib/title';
+
+// 首页的五个数字都在构建时算：27 篇、6 个主题（siteStats）、255 处双链（conceptLinkCount）、
+// 101 个标签（标签聚合）、0 处断链（site-index）。笔记增减时页面自己变。
+const base = import.meta.env.BASE_URL;
+const entries = await getCollection('notes');
+const map = parseMap(entries.find((entry) => entry.data.type === 'moc')?.body ?? '');
+const sources = noteSources(entries);
+
+const stats = siteStats(
+  entries.map((entry) => ({
+    draft: isDraft(entry.data, entry.filePath ?? entry.id),
+    type: entry.data.type,
+    domain: entry.data.domain,
+  })),
+);
+
+// 双链只数两端都是领域笔记的：地图那篇的 27 条是阅读清单，《知识库使用指南》没有 domain。
+const index = siteIndex();
+const conceptIds = new Set(
+  entries
+    .filter((entry) => {
+      const domain = entry.data.domain?.trim();
+      return !isDraft(entry.data, entry.filePath ?? entry.id) && entry.data.type !== 'moc' && domain !== undefined && domain !== '';
+    })
+    .map((entry) => entry.id),
+);
+const linkCount = conceptLinkCount(index.links, conceptIds);
+const broken = index.broken.length;
+
+const tags = await siteTags();
+const topTags = tags.slice(0, 24);
+// 三列，每列八个（原型在 1440 下是 8 行；窄屏只留第一列，手机上只留前六个）。
+const tagColumns = [topTags.slice(0, 8), topTags.slice(8, 16), topTags.slice(16, 24)].filter(
+  (column) => column.length > 0,
+);
+
+// 六个主题：组名取笔记的 domain，锚点与列表页的分组一致（slug(domain)）。
+const groups = noteGroups(sources, map, base);
+const topics = groups
+  .filter((group) => group.label !== MAP_TOPIC && group.label !== UNFILED_TOPIC)
+  .map((group) => ({ id: group.id, label: group.label, count: group.notes.length }));
+
+const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+const mapEntry = entries.find((entry) => entry.data.type === 'moc');
+const mapHref = mapEntry ? `${base}notes/${mapEntry.id}/` : `${base}notes/`;
+
+// 先读六篇：地图的阅读顺序（site-index 的 order），地图笔记永远在最后。
+const firstSix = index.order
+  .filter((id) => {
+    const entry = entryById.get(id);
+    return entry !== undefined && !isDraft(entry.data, entry.filePath ?? entry.id);
+  })
+  .slice(0, 6)
+  .map((id) => {
+  const entry = entryById.get(id);
+  return {
+    id,
+    title: entry ? titleOf(entry) : id,
+    topic: entry?.data.domain ?? '',
+    href: `${base}notes/${id}/`,
+  };
+});
+
+// 预览卡片是最后一篇（原型里是《FreeRTOS 任务切换》）：主题 · 写于 日期、标题、一句话、栈图。
+const previewEntry = entryById.get(firstSix.at(-1)?.id ?? '');
+const preview = previewEntry
+  ? {
+      title: titleOf(previewEntry),
+      topic: previewEntry.data.domain ?? '',
+      created: previewEntry.data.created ?? '',
+      summary: firstSentence(summaryOf(previewEntry.body ?? '') ?? ''),
+      code: firstDiagramOf(previewEntry.body ?? ''),
+    }
+  : undefined;
+
+// 空输入时的示例：PendSV，用列表页同一个 match() 在笔记数据上算（领域地图与未标领域不进去）。
+const SAMPLE_QUERY = 'PendSV';
+const records = noteRecords(sources, map, base);
+const sampleHits = records
+  .filter((record) => record.topic !== MAP_TOPIC && record.topic !== UNFILED_TOPIC)
+  .filter((record) => match(record, SAMPLE_QUERY))
+  .map((record, order) => ({ record, order, inTitle: record.t.toLowerCase().includes(SAMPLE_QUERY.toLowerCase()) }))
+  // 标题命中的排前面（那篇讲切换的笔记），其余保持列表顺序。
+  .sort((a, b) => Number(b.inTitle) - Number(a.inTitle) || a.order - b.order)
+  .map(({ record }) => record);
+
+const sampleRows: SearchRow[] = sampleHits.slice(0, 6).map((record) => {
+  // 正文纯文本以一级标题开头；片段从标题之后找命中，第一行才和原型一样落在正文里。
+  const body = record.text.startsWith(record.t)
+    ? record.text.slice(record.t.length).trim()
+    : record.text;
+  return {
+    title: record.t,
+    href: record.href,
+    topic: record.topic,
+    excerpt: excerptAround(body, SAMPLE_QUERY),
+  };
+});
+
+const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} 个主题，从上电启动到 OTA 升级，写给三个月后的自己和同行。`;
+---
+
+<Base title="首页" docTitle="非易失：嵌入式软件开发知识库" desc={desc} closing>
+  <section class="home-hero" data-pagefind-ignore aria-labelledby="hero-h">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <h1 id="hero-h">嵌入式软件开发知识库</h1>
+        <p class="hero__lead">
+          {stats.notes} 篇笔记，{stats.topics} 个主题，从上电启动写到 OTA 升级。每篇只讲一件事，带着芯片型号和工具链版本。
+        </p>
+        <div class="hero-search" id="search" role="search" data-notes-search>
+          <label for="hero-q">搜索标题、正文和标签</label>
+          <div class="hero-search__row">
+            <input id="hero-q" name="q" type="search" role="searchbox" autocomplete="off" />
+            <a id="hero-go" class="btn btn--primary" href={`${base}notes/`}>搜索笔记</a>
+          </div>
+        </div>
+        <a class="link" href="#map">查看领域地图</a>
+      </div>
+
+      <SearchWindow
+        topics={topics}
+        facts={[`${stats.notes} 篇笔记`, `${stats.topics} 个主题`, `${linkCount} 处双链`]}
+        query={SAMPLE_QUERY}
+        total={sampleHits.length}
+        rows={sampleRows}
+      />
+    </div>
+  </section>
+
+  <section class="home-section" id="map" data-pagefind-ignore aria-labelledby="map-h">
+    <div class="wrap map-grid">
+      <div class="section-head map-head">
+        <h2 id="map-h"><span class="nb">嵌入式软件开发</span>地图</h2>
+        <p>按“MCU 原理 → RTOS → 存储与升级”的顺序读，另外三个主题按需查阅。</p>
+      </div>
+
+      <div class="map-rows">
+        <p class="t-label">主题</p>
+        <ul class="rows rows--map">
+          {topics.map((topic) => (
+            <li>
+              <a class="rows__name" href={`${base}notes/#${topic.id}`}>{topic.label}</a>
+              <span class="rows__value">{topic.count} 篇</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="map-side">
+        <TopicDiagram topics={topics} />
+        <div class="map-note">
+          <p>
+            领域地图是一篇笔记，写了阅读顺序、还没覆盖的主题和每篇的状态。目前 {stats.notes} 篇都标着「成长」：内容基于通用知识和公开资料整理，还没有在真实工程里逐条验证。
+          </p>
+          <a class="link" href={mapHref}>读领域地图这篇笔记</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section" id="tags" data-pagefind-ignore aria-labelledby="tags-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="tags-h">双链和标签</h2>
+        <p>{stats.notes} 篇笔记之间有 {linkCount} 处双链。记下来的东西，掉电也不丢。</p>
+      </div>
+
+      <div class="tags-cols">
+        {tagColumns.map((column) => (
+          <ul class="rows rows--tags tags-col">
+            {column.map((tag) => (
+              <li>
+                <a class="rows__name" href={`${base}tags/${tag.slug}/`}>{tag.name}</a>
+                <span class="rows__value">{tag.count} 篇</span>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+      <a class="link" href={`${base}tags/`}>查看全部标签</a>
+
+      <div class="stats">
+        <div>
+          <p class="t-small muted">个标签</p>
+          <p class="t-stat">{tags.length}</p>
+        </div>
+        <div>
+          <p class="t-small muted">处双链，连着 {stats.notes} 篇笔记</p>
+          <p class="t-stat">{linkCount}</p>
+        </div>
+        <div>
+          <p class="t-small muted">处断链：每个链接都有目标</p>
+          <p class="t-stat">{broken}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section" id="latest" data-pagefind-ignore aria-labelledby="latest-h">
+    <div class="wrap latest-grid">
+      <div class="latest-list">
+        <div class="section-head">
+          <h2 id="latest-h">先读这 6 篇</h2>
+          <p>按领域地图建议的顺序排。</p>
+        </div>
+        <ul class="rows rows--latest">
+          {firstSix.map((note) => (
+            <li>
+              <a class="rows__name" href={note.href}>{note.title}</a>
+              <span class="rows__value">{note.topic}</span>
+            </li>
+          ))}
+        </ul>
+        <a class="link" href={`${base}notes/`}>查看全部 {stats.notes} 篇笔记</a>
+      </div>
+
+      {preview && (
+        <div class="note-preview">
+          <div class="note-frame">
+            <article class="note-card" role="group" aria-label="一篇笔记打开后的样子：标题、一句话总结，和一张用字符画的栈图。">
+              <p class="note-card__kicker">{preview.topic} · 写于 {preview.created}</p>
+              <p class="note-card__title">{preview.title}</p>
+              <p class="note-card__summary">{preview.summary}</p>
+              {preview.code && (
+                <pre class="note-card__code"><code>{preview.code}</code></pre>
+              )}
+            </article>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- 示例窗口在浏览器里用同一份笔记数据重算：同步脚本先到，页面自己的模块脚本随后执行。 -->
+  <script is:inline src={`${base}notes-data.js`}></script>
+  <script>import '../scripts/search';</script>
+</Base>
