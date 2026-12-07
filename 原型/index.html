@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="sharp" data-ground="sand" data-buttons="pill" data-motion data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>非易失：嵌入式软件开发知识库</title>
+<meta name="description" content="27 篇嵌入式软件开发笔记，6 个主题，从上电启动到 OTA 升级，写给三个月后的自己和同行。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="非易失：嵌入式软件开发知识库">
+<meta property="og:description" content="27 篇嵌入式软件开发笔记，6 个主题，从上电启动到 OTA 升级。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-text: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "Maple Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Microsoft YaHei", monospace;
+  --display-weight: 400;
+  --display-tracking: -0.01em;
+  --display-tracking-xl: -0.01em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="assets/moments/counter-rolls/moment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+</head><body class="bg-paper bg-topglow">
+<!-- type: software
+     deal: hero split · nav nav-centre (nav-mega was drawn and re-dealt: no photograph for its card) · close close-word ·
+           footer footer-dark · rhythm surface-pairs · buttons pill · mark dots · grounds paper + topglow · moment counter-rolls (#tags)
+           (the dealt moment marquee-row was built first and replaced: its running words were cut at the rail in every still)
+     fonts: the owner chose them, in place of the dealt pairing: LXGW WenKai Screen for Chinese, Maple Mono for code (self-hosted subsets)
+     The home page is a stack of screens (layout-v4.md): the hero alone on the first, every other section and the footer one screen.
+     The note pages are reading pages: one column of prose and a table of contents, not a stack of screens. -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">跳到正文</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>
+    <nav class="nav__links" aria-label="主导航">
+      <div class="nav__item"><a class="nav__link" href="笔记列表.html">笔记</a></div>
+      <div class="nav__item"><a class="nav__link" href="文章.html">文章</a></div>
+      <div class="nav__item"><a class="nav__link" href="标签.html">标签</a></div>
+      <div class="nav__item"><a class="nav__link" href="关于.html">关于</a></div>
+    </nav>
+    <div class="nav__actions"><a class="btn btn--primary" href="#search">搜索笔记</a></div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="打开菜单"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+<main id="top">
+
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">嵌入式软件开发知识库</h1>
+        <p class="hero__lead">27 篇笔记，6 个主题，从上电启动写到 OTA 升级。每篇只讲一件事，带着芯片型号和工具链版本。</p>
+        <div class="hero-search" id="search" role="search" data-notes-search>
+          <label for="hero-q">搜索标题、正文和标签</label>
+          <div class="hero-search__row">
+            <input id="hero-q" name="q" type="search" role="searchbox" autocomplete="off">
+            <a id="hero-go" class="btn btn--primary" href="笔记列表.html">搜索笔记</a>
+          </div>
+        </div>
+        <a class="link" href="#map">查看领域地图</a>
+      </div>
+      <div class="hero__media span-6 start-7" data-notes-window>
+        <div class="stage stage--fade-br">
+        <div class="kb-window" role="img" aria-label="搜索结果的一角：左边是六个主题，右边是匹配「PendSV」的笔记，每篇带一句话和主题。">
+          <div class="kb-window__bar">
+            <span class="kb-window__crumb">非易失 <i>/</i> <b>笔记</b></span>
+            <span class="kb-window__q"><svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span data-search-q>PendSV</span></span>
+          </div>
+          <div class="kb-window__body">
+            <div class="kb-window__side" aria-hidden="true">
+              <span class="kb-window__nav">MCU 基础<em>4</em></span>
+              <span class="kb-window__nav is-on">RTOS<em>5</em></span>
+              <span class="kb-window__nav">存储与升级<em>7</em></span>
+              <span class="kb-window__nav">通信协议<em>5</em></span>
+              <span class="kb-window__nav">工具链与调试<em>3</em></span>
+              <span class="kb-window__nav">硬件基础<em>3</em></span>
+            </div>
+            <div class="kb-window__main">
+              <p class="kb-window__count" data-search-count>8 篇笔记匹配</p>
+              <ul class="kb-window__list" data-search-list><li><a class="kb-row" tabindex="-1" href="笔记.html"><span class="kb-row__t">FreeRTOS 任务切换：<b>PendSV</b> 与现场出入栈</span><span class="kb-row__s">…真正的切换在 <b>PendSV</b>（优先级最低的异常）里完成…</span><span class="kb-row__m">RTOS</span></a></li><li><a class="kb-row" tabindex="-1" href="笔记列表.html#freertos-移植-port-层要注意什么"><span class="kb-row__t">FreeRTOS 移植：Port 层要注意什么</span><span class="kb-row__s">Port 层就是四样东西——上下文切换的汇编（<b>PendSV</b> / SVC）…</span><span class="kb-row__m">RTOS</span></a></li><li><a class="kb-row" tabindex="-1" href="笔记列表.html#freertos-调度过程与调度链表"><span class="kb-row__t">FreeRTOS 调度过程与调度链表</span><span class="kb-row__s">…<b>PendSV</b></span><span class="kb-row__m">RTOS</span></a></li><li><a class="kb-row" tabindex="-1" href="笔记列表.html#freertos-队列唤醒与摇尾操作"><span class="kb-row__t">FreeRTOS 队列唤醒与摇尾操作</span><span class="kb-row__s">…<b>PendSV</b> 没有必要</span><span class="kb-row__m">RTOS</span></a></li><li><a class="kb-row" tabindex="-1" href="笔记列表.html#freertos-内存管理-heap4-内存池与队列内存"><span class="kb-row__t">FreeRTOS 内存管理：heap4、内存池与队列内存</span><span class="kb-row__s">…<b>PendSV</b> 与现场出入栈</span><span class="kb-row__m">RTOS</span></a></li><li><a class="kb-row" tabindex="-1" href="笔记列表.html#bootloader-如何跳转到-app"><span class="kb-row__t">Bootloader 如何跳转到 APP</span><span class="kb-row__s">…<b>PendSV</b> / SysTick 挂起位</span><span class="kb-row__m">存储与升级</span></a></li></ul>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="ly-float">
+          <div class="ly-float__row"><span>嵌入式软件开发</span></div>
+          <div class="ly-float__facts"><span>27 篇笔记</span><span>6 个主题</span><span>255 处双链</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="map" aria-labelledby="map-h">
+    <div class="wrap map-grid">
+      <div class="section-head map-head">
+        <h2 id="map-h"><span class="nb">嵌入式软件开发</span>地图</h2>
+        <p>按“MCU 原理 → RTOS → 存储与升级”的顺序读，另外三个主题按需查阅。</p>
+      </div>
+      <div class="map-rows">
+        <p class="t-label">主题</p>
+        <ul class="rows rows--map">
+<li><a class="rows__name" href="笔记列表.html#mcu-基础">MCU 基础</a><span class="rows__value">4 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html#rtos">RTOS</a><span class="rows__value">5 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html#存储与升级">存储与升级</a><span class="rows__value">7 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html#通信协议">通信协议</a><span class="rows__value">5 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html#工具链与调试">工具链与调试</a><span class="rows__value">3 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html#硬件基础">硬件基础</a><span class="rows__value">3 篇</span></li>
+        </ul>
+      </div>
+      <div class="split-col map-side">
+        <div class="frame frame--split">
+          <div class="stage">
+            <div class="dg at-corner fit" style="--ax: 40px; --ay: 40px; bottom: 40px" data-dg-still data-diagram><script type="application/json">{"layout":"hub","alt":"嵌入式软件开发分六个主题：MCU 基础 4 篇、RTOS 5 篇、存储与升级 7 篇、通信协议 5 篇、工具链与调试 3 篇、硬件基础 3 篇。","center":{"label":"嵌入式软件开发"},"spokes":[{"label":"MCU 基础"},{"label":"RTOS"},{"label":"存储与升级"},{"label":"通信协议"},{"label":"工具链与调试"},{"label":"硬件基础"}],"motion":{"pulse":"none"}}</script></div>
+          </div>
+        </div>
+        <div class="split-col__end map-note">
+          <p>领域地图是一篇笔记，写了阅读顺序、还没覆盖的主题和每篇的状态。目前 27 篇都标着「成长」：内容基于通用知识和公开资料整理，还没有在真实工程里逐条验证。</p>
+          <a class="link" href="地图.html">读领域地图这篇笔记</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tags" aria-labelledby="tags-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="tags-h">双链和标签</h2>
+        <p>27 篇笔记之间有 255 处双链。记下来的东西，掉电也不丢。</p>
+      </div>
+      <div class="grid">
+        <ul class="rows rows--tags tags-col span-4">
+<li><a class="rows__name" href="笔记列表.html?tag=RTOS">RTOS</a><span class="rows__value">5 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=FreeRTOS">FreeRTOS</a><span class="rows__value">5 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=OTA">OTA</a><span class="rows__value">5 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">通信协议</a><span class="rows__value">5 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=MCU">MCU</a><span class="rows__value">4 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=DMA">DMA</a><span class="rows__value">4 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B">启动流程</a><span class="rows__value">3 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E5%86%85%E5%AD%98%E5%B8%83%E5%B1%80">内存布局</a><span class="rows__value">3 篇</span></li>
+        </ul>
+        <ul class="rows rows--tags tags-col span-4">
+<li><a class="rows__name" href="笔记列表.html?tag=%E5%B7%A5%E5%85%B7%E9%93%BE">工具链</a><span class="rows__value">3 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E7%A1%AC%E4%BB%B6%E5%9F%BA%E7%A1%80">硬件基础</a><span class="rows__value">3 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E6%80%BB%E7%BA%BF">总线</a><span class="rows__value">2 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=Cortex-M">Cortex-M</a><span class="rows__value">2 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=Bootloader">Bootloader</a><span class="rows__value">2 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E7%8A%B6%E6%80%81%E6%9C%BA">状态机</a><span class="rows__value">2 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E5%9B%9E%E6%BB%9A">回滚</a><span class="rows__value">2 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=map%E6%96%87%E4%BB%B6">map文件</a><span class="rows__value">2 篇</span></li>
+        </ul>
+        <ul class="rows rows--tags tags-col span-4">
+<li><a class="rows__name" href="笔记列表.html?tag=S32K3">S32K3</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E9%93%BE%E6%8E%A5">链接</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=C%E8%AF%AD%E8%A8%80">C语言</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E7%BC%96%E8%AF%91%E5%99%A8%E4%BC%98%E5%8C%96">编译器优化</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=Cache">Cache</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E5%86%85%E5%AD%98%E6%98%A0%E5%B0%84">内存映射</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E5%A4%96%E8%AE%BE%E5%AF%84%E5%AD%98%E5%99%A8">外设寄存器</a><span class="rows__value">1 篇</span></li>
+<li><a class="rows__name" href="笔记列表.html?tag=%E7%A7%BB%E6%A4%8D">移植</a><span class="rows__value">1 篇</span></li>
+        </ul>
+      </div>
+      <a class="link" href="标签.html">查看全部标签</a>
+      <div class="stats" data-moment="counter-rolls">
+        <div><p class="t-small muted">个标签</p><p class="t-stat">101</p></div>
+        <div><p class="t-small muted">处双链，连着 27 篇笔记</p><p class="t-stat">255</p></div>
+        <div><p class="t-small muted">处断链：每个链接都有目标</p><p class="t-stat">0</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="latest" aria-labelledby="latest-h">
+    <div class="wrap grid grid--top">
+      <div class="split-col span-5">
+        <div class="section-head">
+          <h2 id="latest-h">先读这 6 篇</h2>
+          <p>按领域地图建议的顺序排。</p>
+        </div>
+        <ul class="rows rows--latest">
+<li><a class="rows__name" href="笔记列表.html#s32k3-上电启动流程-从-sbaf-与-ivt-到-main">S32K3 上电启动流程：从 SBAF / IVT 到 main</a><span class="rows__value">MCU 基础</span></li>
+<li><a class="rows__name" href="笔记列表.html#c-变量存放在哪里-text-data-bss-栈与堆">C 变量存放在哪里：text data bss 栈与堆</a><span class="rows__value">MCU 基础</span></li>
+<li><a class="rows__name" href="笔记列表.html#volatile-的作用与边界-为什么解决不了缓存一致性">volatile 的作用与边界：为什么解决不了缓存一致性</a><span class="rows__value">MCU 基础</span></li>
+<li><a class="rows__name" href="笔记列表.html#cpu-如何访问外设-总线-地址映射与外设寄存器">CPU 如何访问外设：总线、地址映射与外设寄存器</a><span class="rows__value">MCU 基础</span></li>
+<li><a class="rows__name" href="笔记列表.html#freertos-移植-port-层要注意什么">FreeRTOS 移植：Port 层要注意什么</a><span class="rows__value">RTOS</span></li>
+<li><a class="rows__name" href="笔记.html">FreeRTOS 任务切换：PendSV 与现场出入栈</a><span class="rows__value">RTOS</span></li>
+        </ul>
+        <a class="link split-col__end" href="笔记列表.html">查看全部 27 篇笔记</a>
+      </div>
+      <div class="span-6 start-7 note-preview">
+        <div class="frame frame--square note-frame">
+          <div class="stage stage--fade-b">
+            <article class="note-card" role="img" aria-label="一篇笔记打开后的样子：标题、一句话总结，和一张用字符画的栈图。">
+              <p class="note-card__kicker">RTOS · 写于 2026-12-04</p>
+              <p class="note-card__title">FreeRTOS 任务切换：PendSV 与现场出入栈</p>
+              <p class="note-card__summary">Cortex-M 上任务用 PSP、异常用 MSP。portYIELD() 只是把 ICSR 的 PENDSVSET 置 1…</p>
+              <pre class="note-card__code"><code>高地址
+┌───────────────────────┐  ← PSP（进入异常前）
+│  xPSR                 │
+│  PC（返回地址）        │
+│  LR（被改写为 EXC_RETURN）│
+│  R12                  │
+│  R3                   │
+│  R2                   │
+│  R1                   │
+│  R0                   │  ← PSP（进入异常后）
+└───────────────────────┘
+低地址</code></pre>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">记住一个词，就能找到那篇笔记</h2><p class="t-lead">标题、正文和标签一起搜，中文和英文标识符都行。</p></div>
+        <a class="btn btn--primary" href="#search">搜索笔记<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">非易失</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>
+          <p class="footer__lede">27 篇嵌入式笔记，6 个主题。</p>
+        </div>
+        <div class="span-3 footer__col"><h3>笔记</h3><ul>
+          <li><a href="#map">领域地图</a></li>
+          <li><a href="#latest">先读这 6 篇</a></li>
+          <li><a href="笔记列表.html">全部笔记</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>浏览</h3><ul>
+          <li><a href="标签.html">标签</a></li><li><a href="文章.html">文章</a></li><li><a href="关于.html">关于</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>© 2026 非易失</span></div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="assets/moments/moments.js"></script>
+<script src="notes-data.js"></script>
+<script src="notes-search.js"></script>
+</body>
+</html>

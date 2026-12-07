@@ -1,0 +1,33 @@
+# build output
+dist/
+
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# 界面原型（E:\blogs\原型）：页面和生成脚本进 git，下面这些是检查器的浏览器配置、截图、
+# 依赖和组件库的原样拷贝（37MB），留在本机，不进仓库。字体子集例外：它是原型的一部分。
+原型/.taste-skill/
+原型/shots/
+原型/tools/node_modules/
+原型/assets/*
+!原型/assets/fonts/
+!原型/assets/fonts/**

@@ -1,0 +1,21 @@
+{
+  "name": "非易失",
+  "how": "coined by the assistant on 2026-12-05 from embedded-software vocabulary; the owner picked it from three candidates",
+  "candidates": ["非易失", "保存现场", "寄存处"],
+  "searched": true,
+  "queries": [
+    {
+      "q": "\"非易失\" 博客 OR 知识库 OR 笔记 嵌入式",
+      "result": "First 10 results are technical articles about non-volatile memory (CSDN, vendor application notes, chip makers). No site, blog or business of this trade carries the exact name."
+    },
+    {
+      "q": "\"保存现场\" 博客 OR 知识库 嵌入式 笔记 网站",
+      "result": "First 10 results explain saving the context on an interrupt (CSDN, 博客园). No site or business carries the exact name."
+    },
+    {
+      "q": "\"寄存器\" 个人博客 OR 知识库 嵌入式 网站名",
+      "result": "First 10 results are register tutorials and lists of embedded sites. No site or business carries the exact name."
+    }
+  ],
+  "domain": "not searched as a domain: the site lives at github.io and has no domain of its own yet"
+}
