@@ -224,7 +224,8 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .nav__logo { font-size: 20px; gap: 6px; }
   .nav__logo .mark { width: 18px; height: 18px; }
   .nav__links { display: none; }
-  .nav__actions { margin-left: auto; }
+  .nav__actions { margin-left: auto; order: 2; }
+  .nav__toggle { order: 3; }
   .nav__toggle {
     display: inline-grid; place-items: center; flex: none;
     width: 44px; height: 44px; border-radius: var(--r-btn);
@@ -737,9 +738,10 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .rows .rows__name { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.45; }
   .rows--map .rows__name { font-size: 18px; }
   .map-rows .rows { grid-template-columns: minmax(0, 1fr); }
-  .map-figure { aspect-ratio: 330 / 273; }   /* 紧凑图的画框比例：342px 宽时高 283，14 单位标签约 13px，整段地图正好一屏 */
+  .map-figure { aspect-ratio: 330 / 273; }   /* 342px 宽时高 283；15 单位标签缩到约 12.5px，整段地图正好一屏 */
   .map-svg--wide { display: none; }
   .map-svg--compact { display: block; }
+  .map-svg--compact .map-label { font-size: 15px; }
   .map-grid { gap: var(--s-4); }
   .map-note { display: none; }
   .tags-cols .tags-col:not(:first-child), .tags-cols .tags-col > li:nth-child(n + 7) { display: none; }

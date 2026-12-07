@@ -29,10 +29,12 @@ export const HUB_COMPACT_CENTER: Spoke = { x: 165, y: 150 };
 /** 紧凑画框相对大画框的缩放：分支位置跟着缩，标签字号仍是 14。 */
 export const HUB_COMPACT_SCALE = 0.55;
 
-/** 大画框里的锚点 → 紧凑画框里的锚点（同一个 hubSpokes 结果，只换坐标）。 */
+/** 大画框里的锚点 → 紧凑画框里的锚点（同一个 hubSpokes 结果，只换坐标）。
+    左右两侧再各推 6 单位：紧凑图的标签字号更大，左边“工具链与调试”的框会压到中心块上。 */
 export function compactSpoke(spoke: Spoke): Spoke {
+  const push = Math.sign(spoke.x - HUB_CENTER.x) * 6;
   return {
-    x: Math.round(HUB_COMPACT_CENTER.x + (spoke.x - HUB_CENTER.x) * HUB_COMPACT_SCALE),
+    x: Math.round(HUB_COMPACT_CENTER.x + (spoke.x - HUB_CENTER.x) * HUB_COMPACT_SCALE) + push,
     y: Math.round(HUB_COMPACT_CENTER.y + (spoke.y - HUB_CENTER.y) * HUB_COMPACT_SCALE),
   };
 }
