@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 运行时依赖只有三个：`astro`、`pagefind`、`@astrojs/rss`。不许加 Tailwind、UI 框架、第三方 Markdown 插件包。devDependencies 只许 `vitest`、`subset-font`、`opentype.js`、`mdast-util-from-markdown`。
+- 运行时依赖只有三个：`astro`、`pagefind`、`@astrojs/rss`。不许加 Tailwind、UI 框架、第三方 Markdown 插件包。devDependencies 只许 `vitest`、`subset-font`、`opentype.js`、`mdast-util-from-markdown`、`fontverter`。
 - 纯静态，无后端、无密钥、无运行时费用。所有内容默认公开。
 - 中文优先；正文 18px / 1.9；正文栏 720px；配色 `#eef0f3` / `#0b0c0e` / `#5d6470` / 钴蓝 `#1f2de6`，页脚深色。
 - 字体：霞鹜文楷屏幕阅读版（中文）+ Maple Mono CN（代码），`public/fonts/` 里的两个 woff2（共 0.69 MB）提交进 git；构建前 `pnpm fonts` 比对字符覆盖，缺字就失败。
@@ -74,7 +74,7 @@ git add -A && git commit -m "chore: 骨架、依赖与构建脚本"
 
 **Files:**
 - Create: `scripts/fonts.mjs`、`src/fonts/strings.ts`（界面文字全文，字体覆盖检查的输入）、`public/fonts/fonts.css`、`public/fonts/*.woff2`（从 `原型/assets/fonts/` 复制）、`public/fonts/LICENCES.txt`
-- Modify: `package.json`（`predev`、`prebuild` 跑 `node scripts/fonts.mjs check`）
+- Modify: `package.json`（`predev`、`prebuild` 跑 `node scripts/fonts.mjs check`）、`.gitignore`（加 `.obsidian/`）、`vitest.config.ts`（有测试之后去掉 `passWithNoTests`）
 - Test: `tests/fonts.test.ts`
 
 **Interfaces:**
@@ -121,10 +121,14 @@ Expected: FAIL，`scripts/fonts.mjs` 不存在或没有导出。
 Run: `pnpm vitest run tests/fonts.test.ts`
 Expected: PASS（先把两个 woff2 从 `原型/assets/fonts/` 复制进 `public/fonts/`；现有内容下 `missingEverywhere` 正好是 ✅ 和 ❌）。
 
-- [ ] **Step 5: 提交**
+- [ ] **Step 5: 收尾两处**
+
+`.gitignore` 加一行 `.obsidian/`（有人把 `src/content/notes` 当 Obsidian 仓库打开时，工作区状态不该能提交）。`vitest.config.ts` 删掉 `passWithNoTests`：现在有测试文件了，空套件必须算失败。再跑一次 `pnpm test`，确认仍然通过。
+
+- [ ] **Step 6: 提交**
 
 ```bash
-git add scripts/fonts.mjs public/fonts tests/fonts.test.ts
+git add scripts/fonts.mjs public/fonts tests/fonts.test.ts .gitignore vitest.config.ts
 git commit -m "feat: 字体覆盖检查与子集生成"
 ```
 
