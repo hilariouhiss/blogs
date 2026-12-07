@@ -27,7 +27,8 @@ const TITLES: Record<string, string> = {
 };
 
 // 行首的 `[!type]`，后面可以跟中文标题；只认第一段的第一处文字。
-const MARKER = /^\[!([A-Za-z][\w-]*)\](?:[ \t]+([^\n]*))?(?:\n|$)/;
+// 行尾同时接受 LF 与 CRLF（mdast 的 text 值里会保留 `\r\n`）。
+const MARKER = /^\[!([A-Za-z][\w-]*)\](?:[ \t]+([^\r\n]*))?(?:\r?\n|$)/;
 
 const transformCallout = (node: MarkdownNode): void => {
   const paragraph = node.children?.[0];
@@ -40,7 +41,8 @@ const transformCallout = (node: MarkdownNode): void => {
   if (match === null) return;
 
   const type = match[1].toLowerCase();
-  const defaultTitle = TITLES[type];
+  // TITLES 是普通对象，`[!constructor]` 会命中原型上的 constructor；用 hasOwn 挡住。
+  const defaultTitle = Object.hasOwn(TITLES, type) ? TITLES[type] : undefined;
   if (defaultTitle === undefined) return;
 
   const title = (match[2] ?? '').trim() || defaultTitle;

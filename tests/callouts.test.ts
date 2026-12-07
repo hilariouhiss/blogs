@@ -94,6 +94,11 @@ describe('callouts', () => {
       hName: 'aside',
       hProperties: { className: ['callout', 'callout--summary'] },
     });
+    expect(blockquote?.children?.[0]).toMatchObject({
+      type: 'paragraph',
+      data: { hProperties: { className: ['callout__title'] } },
+    });
+    expect(textOf(blockquote?.children?.[0] ?? { type: 'paragraph' })).toBe('一句话');
   });
 
   it('没有写标题时用类型的中文名', () => {
@@ -139,10 +144,29 @@ describe('callouts', () => {
     expect(calloutOf(run('> [!custom] 标题\n> 正文。'))).toBeNull();
   });
 
+  it('原型上的名字不当成类型', () => {
+    expect(calloutOf(run('> [!constructor] 标题\n>\n> 正文。'))).toBeNull();
+    expect(calloutOf(run('> [!toString]\n> 正文。'))).toBeNull();
+  });
+
+  it('CRLF 的提示框也能识别', () => {
+    expect(calloutOf(run('> [!warning]\r\n> 小心。'))).toMatchObject({
+      type: 'warning',
+      title: '注意',
+      text: '小心。',
+    });
+    expect(calloutOf(run('> [!summary] 一句话\r\n>\r\n> 正文。'))).toMatchObject({
+      type: 'summary',
+      title: '一句话',
+      text: '正文。',
+    });
+  });
+
   it('代码块里的标记不算', () => {
     const tree = run('```\n> [!summary] 一句话\n```');
     expect(calloutOf(tree)).toBeNull();
-    expect(textOf(tree)).not.toMatch(/callout/);
+    expect(tree.children?.[0]).toMatchObject({ type: 'code' });
+    expect(tree.children?.[0]?.value).toBe('> [!summary] 一句话');
   });
 
   it('提示框里的多段正文都保留', () => {
@@ -167,6 +191,22 @@ describe('stripFirstH1', () => {
     stripFirstH1()(tree);
 
     expect(headingsOf(tree)).toEqual(['## 标题']);
+    expect(textOf(tree)).toBe('标题\n正文');
+  });
+
+  it('引用里的标题不当作文档标题', () => {
+    const tree = fromMarkdown('> # 引用标题\n\n# 真标题') as AnyNode;
+    stripFirstH1()(tree);
+
+    expect(headingsOf(tree)).toEqual(['# 引用标题']);
+    expect(textOf(tree)).toBe('引用标题');
+  });
+
+  it('列表项里的标题不删', () => {
+    const tree = fromMarkdown('- # 列表标题') as AnyNode;
+    stripFirstH1()(tree);
+
+    expect(headingsOf(tree)).toEqual(['# 列表标题']);
   });
 });
 
@@ -224,6 +264,19 @@ describe('stripTaskCheckboxes', () => {
     expect(items.flatMap((item) => item.children ?? []).some((child) => child.type === 'checkbox')).toBe(
       false,
     );
+  });
+
+  it('没有文字的任务项去掉标记和空段落', () => {
+    const list = parseWithLinks('- [x]\n- [ ]');
+    stripTaskCheckboxes()(list);
+
+    expect(textOf(list)).toBe('');
+    const items: AnyNode[] = [];
+    walk(list, (node) => {
+      if (node.type === 'listItem') items.push(node);
+    });
+    expect(items).toHaveLength(2);
+    expect(items.every((item) => (item.children ?? []).length === 0)).toBe(true);
   });
 
   it('普通列表不动', () => {

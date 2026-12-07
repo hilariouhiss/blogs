@@ -11,32 +11,19 @@ export interface MarkdownNode {
   children?: MarkdownNode[];
 }
 
-/** 删掉文档里第一个一级标题。 */
-const removeFirstH1 = (node: MarkdownNode): boolean => {
-  const children = node.children;
-  if (children === undefined) return false;
-
-  for (let index = 0; index < children.length; index += 1) {
-    const child = children[index];
-    if (child.type === 'heading' && child.depth === 1) {
-      children.splice(index, 1);
-      return true;
-    }
-    if (removeFirstH1(child)) return true;
-  }
-
-  return false;
-};
-
-/** remark 插件：只删第一个一级标题，后面的一级标题保留（正文里可能有）。 */
+/** remark 插件：只删文档根上的第一个一级标题，后面的一级标题保留（正文里可能有）。
+ *  不往引用或列表里递归：那里的标题是内容，不是文档标题。 */
 export function stripFirstH1() {
   return (tree: MarkdownNode): void => {
-    removeFirstH1(tree);
+    const index = tree.children?.findIndex(
+      (child) => child.type === 'heading' && child.depth === 1,
+    );
+    if (index !== undefined && index >= 0) tree.children?.splice(index, 1);
   };
 }
 
 // 没有 GFM 解析器时，`- [x]` 会原样留在文字里；有解析器时它已经变成 checked，这段是兜底。
-const TASK_MARKER = /^\[[ xX]\][ \t]+/;
+const TASK_MARKER = /^\[[ xX]\](?:[ \t]+|$)/;
 
 const stripMarker = (item: MarkdownNode): void => {
   const paragraph = item.children?.find((child) => child.type === 'paragraph');
@@ -48,6 +35,11 @@ const stripMarker = (item: MarkdownNode): void => {
 
   if (rest === '') {
     paragraph?.children?.shift();
+    // `- [x]` 没有文字时，标记去掉后只剩空段落，整段删掉。
+    if (paragraph?.children?.length === 0 && item.children !== undefined) {
+      const index = item.children.indexOf(paragraph);
+      if (index >= 0) item.children.splice(index, 1);
+    }
   } else {
     first.value = rest;
   }
