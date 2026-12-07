@@ -13,6 +13,7 @@ const FONTS = [
 describe('collectChars', () => {
   it('内容目录里的字和额外文字都算进集合，制表线总在', () => {
     const chars = collectChars([path.resolve('src/content')], ['非易失', '✅']);
+    expect(chars.has('嵌')).toBe(true);
     expect(chars.has('非')).toBe(true);
     expect(chars.has('─')).toBe(true);
     expect(chars.has('✅')).toBe(true);
