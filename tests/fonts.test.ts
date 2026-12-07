@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { checkCoverage, collectChars } from '../scripts/fonts.mjs';
+import fs from 'node:fs';
 import path from 'node:path';
+import fontverter from 'fontverter';
+import opentype from 'opentype.js';
+import { advanceOrThrow, checkCoverage, collectChars, licenceLines } from '../scripts/fonts.mjs';
 
 const FONTS = [
   { label: 'wenkai', file: 'public/fonts/lxgw-wenkai-screen-subset.woff2' },
@@ -29,5 +32,27 @@ describe('checkCoverage', () => {
     const { missing } = checkCoverage({ fonts: [FONTS[1]], chars: new Set(['中', '≈']) });
     expect(missing.maple).toContain('≈'); // Maple 没有 ≈，WenKai 有
     expect(missing.maple).not.toContain('中');
+  });
+});
+
+describe('licenceLines', () => {
+  it('opentype.js 2 的按平台 name 表也读得出版权行', () => {
+    const font = { tables: { name: { windows: { copyright: { en: 'X' } } } } };
+    expect(licenceLines(font).copyright).toBe('X');
+  });
+  it('提交的 WenKai 子集读得出非空版权行', async () => {
+    const buffer = fs.readFileSync('public/fonts/lxgw-wenkai-screen-subset.woff2');
+    const sfnt = await fontverter.convert(buffer, 'sfnt');
+    const font = opentype.parse(sfnt.buffer.slice(sfnt.byteOffset, sfnt.byteOffset + sfnt.byteLength));
+    expect(licenceLines(font).copyright.length).toBeGreaterThan(0);
+  });
+});
+
+describe('advanceOrThrow', () => {
+  it('缺字时报出是哪个字', () => {
+    expect(() => advanceOrThrow({ advance: () => null }, 0x4e2d)).toThrow('中');
+  });
+  it('有字宽时原样返回', () => {
+    expect(advanceOrThrow({ advance: () => 1.2 }, 0x4e2d)).toBe(1.2);
   });
 });

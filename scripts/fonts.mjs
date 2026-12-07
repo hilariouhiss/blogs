@@ -218,6 +218,36 @@ const loadInterfaceText = async () => {
 const siteChars = async () =>
   collectChars([path.join(root, 'src/content')], [await loadInterfaceText()]);
 
+// ---------------------------------------------------------------- 字体元数据（build 用）
+// opentype.js 1.x 把 name 记录平铺在 font.tables.name 上，2.0 改成按平台分组
+// （names.windows.copyright.en）；两种形状都读，语言取 en 或第一个。
+const pickName = value =>
+  (typeof value === 'string' ? value : (value && (value.en || Object.values(value)[0])) || '').trim();
+
+export const fontName = (font, key) => {
+  const names = (font && font.tables && font.tables.name) || {};
+  if (names[key]) return pickName(names[key]);
+  for (const platform of ['windows', 'macintosh', 'unicode']) {
+    if (names[platform] && names[platform][key]) return pickName(names[platform][key]);
+  }
+  return '';
+};
+
+export const licenceLines = font => ({
+  copyright: fontName(font, 'copyright'),
+  licence: [fontName(font, 'license'), fontName(font, 'licenseURL')].filter(Boolean).join('  '),
+});
+
+export const advanceOrThrow = (font, codePoint) => {
+  const value = font.advance(codePoint);
+  if (!value) {
+    const ch = String.fromCodePoint(codePoint);
+    const hex = codePoint.toString(16).toUpperCase().padStart(4, '0');
+    throw new Error(`字体里没有「${ch}」(U+${hex}) 的字宽`);
+  }
+  return value;
+};
+
 const check = async () => {
   const chars = await siteChars();
   const { missing, missingEverywhere } = checkCoverage({ fonts: FONTS, chars });
@@ -318,25 +348,20 @@ const build = async () => {
       const glyph = font.glyphs.get(map[cp]);
       return glyph ? glyph.advanceWidth / font.unitsPerEm : null;
     };
-    const name = key => {
-      const names = font.tables.name;
-      const value = names && names[key];
-      return typeof value === 'string' ? value : (value && (value.en || Object.values(value)[0])) || '';
-    };
-    return { has, advance, name };
+    return { has, advance, font };
   };
 
   const wenkai = await openFont(wenkaiFile);
   const maple = await openFont(mapleFile);
 
   // 子集里的汉字在代码里要正好占两格：Maple 一格 0.6em，汉字 1.2em。
-  const han = maple.advance(0x4e2d);
-  const cell = maple.advance(0x30);
-  if (!han || !cell || Math.abs(han / cell - 2) > 1e-6) {
+  const han = advanceOrThrow(maple, 0x4e2d);
+  const cell = advanceOrThrow(maple, 0x30);
+  if (Math.abs(han / cell - 2) > 1e-6) {
     throw new Error(`Maple 的汉字宽度不是两格：中 ${han} em，0 ${cell} em`);
   }
   console.log(
-    `汉字 中：WenKai ${wenkai.advance(0x4e2d).toFixed(3)} em，` +
+    `汉字 中：WenKai ${advanceOrThrow(wenkai, 0x4e2d).toFixed(3)} em，` +
       `Maple Mono CN ${han.toFixed(3)} em（一格 ${cell.toFixed(3)} em，两格 ${(cell * 2).toFixed(3)} em）`,
   );
 
@@ -354,6 +379,12 @@ const build = async () => {
   await writeSubset('lxgw-wenkai-screen-subset.woff2', wenkaiFile, wenkai);
   await writeSubset('maple-mono-subset.woff2', mapleFile, maple);
 
+  const wenkaiLicence = licenceLines(wenkai.font);
+  const mapleLicence = licenceLines(maple.font);
+  if (!wenkaiLicence.copyright) {
+    throw new Error('LXGW WenKai Screen 的 name 表里读不到 copyright，拒绝写缺署名的 LICENCES.txt');
+  }
+
   fs.writeFileSync(
     path.join(outDir, 'LICENCES.txt'),
     [
@@ -363,12 +394,12 @@ const build = async () => {
       'https://openfontlicense.org/open-font-license-official-text/',
       '',
       `1. LXGW WenKai Screen (霞鹜文楷屏幕阅读版) v1.530. Source: ${WENKAI_URL}`,
-      `   ${wenkai.name('copyright')}`,
-      `   ${[wenkai.name('license'), wenkai.name('licenseURL')].filter(Boolean).join('  ')}`,
+      `   ${wenkaiLicence.copyright}`,
+      `   ${wenkaiLicence.licence}`,
       '',
       '2. Maple Mono CN 7.0, Regular. Source: npm package @fontpkg/maple-mono-cn@7.0.0 (upstream: github.com/subframe7536/maple-font).',
-      `   ${maple.name('copyright')}`,
-      `   ${[maple.name('license'), maple.name('licenseURL')].filter(Boolean).join('  ')}`,
+      `   ${mapleLicence.copyright}`,
+      `   ${mapleLicence.licence}`,
       '',
     ].join('\n'),
   );
