@@ -23,6 +23,12 @@ const HEADING = /^##[ \t]+(.+?)[ \t]*$/;
 const TASK_LINK = /^-[ \t]+\[[ xX]\][ \t]+\[\[([^\]|#]+)/;
 const FENCE = /^[ \t]*(`{3,}|~{3,})/;
 
+/** 双链目标可以带路径和 `.md`（设计文档 6.1）；地图里统一只留文件名。 */
+const noteName = (raw: string): string => {
+  const trimmed = raw.trim();
+  return trimmed.slice(trimmed.lastIndexOf('/') + 1).replace(/\.md$/i, '').trim();
+};
+
 /**
  * 解析领域地图的 Markdown。
  * 主题按 `##` 出现的顺序，笔记按勾选项出现的顺序；未勾选（`- [ ]`）也算，
@@ -60,7 +66,7 @@ export function parseMap(markdown: string): ParsedMap {
 
     const link = current === undefined ? null : line.match(TASK_LINK);
     if (link === null) continue;
-    const note = link[1].trim();
+    const note = noteName(link[1]);
     if (note !== '') current?.notes.push(note);
   }
 

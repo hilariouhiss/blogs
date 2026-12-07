@@ -50,6 +50,14 @@ describe('parseMap', () => {
     ]);
   });
 
+  it('双链目标带路径或 .md 时归一成文件名', () => {
+    const md = '## MCU 基础\n- [x] [[子目录/甲.md]]\n- [ ] [[乙]]\n';
+    expect(parseMap(md)).toEqual({
+      topics: [{ name: 'MCU 基础', notes: ['甲', '乙'] }],
+      order: ['甲', '乙'],
+    });
+  });
+
   it('### 小节不新建主题，但下面的勾选项仍归当前主题', () => {
     const nested = '## RTOS\n\n### 调度\n\n- [x] [[任务切换]]\n';
     expect(parseMap(nested)).toEqual({

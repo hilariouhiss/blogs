@@ -23,6 +23,19 @@ describe('backlinksOf', () => {
     ]);
   });
 
+  it('order 不是字母序时照 order 排，地图最后', () => {
+    const sources = [
+      { from: 'z-note', to: 'b' },
+      { from: 'm-note', to: 'b' },
+      { from: 'a-map', to: 'b' },
+    ];
+    expect(backlinksOf('b', sources, new Set(), ['z-note', 'b', 'm-note', 'a-map'])).toEqual([
+      { id: 'z-note', count: 1 },
+      { id: 'm-note', count: 1 },
+      { id: 'a-map', count: 1 },
+    ]);
+  });
+
   it('同一来源的多处链接合并成一条并计数', () => {
     const repeated = [
       { from: 'a', to: 'b' },
