@@ -94,7 +94,7 @@ Knowledge base/
 
 ### 已选：在现有的空模板上手写，用到什么写什么
 
-运行时只需要三个包：`astro`（已有）、`pagefind`（搜索索引）、`@astrojs/rss`（订阅源）。另外两个只在本机构建字体时用（`subset-font`、`opentype.js`），线上构建只跑字体的覆盖检查，检查也用 `opentype.js` 读已有的 woff2。
+运行时需要四个包：`astro`（已有）、`pagefind`（搜索索引）、`@astrojs/rss`（订阅源）、`@astrojs/markdown-remark`（Astro 7 默认的 Sätteri 处理器不跑 remark 插件，双链、提示框这些得走它的 `unified()` 处理器；`markdown.remarkPlugins` 在 7 里已标为废弃）。另外两个只在本机构建字体时用（`subset-font`、`opentype.js`），线上构建只跑字体的覆盖检查，检查也用 `opentype.js` 读已有的 woff2。
 
 Markdown 的三处特殊语法各写一个几十行的小插件：双链、提示框、去掉正文里重复的标题。不引入第三方的 Markdown 插件包。
 

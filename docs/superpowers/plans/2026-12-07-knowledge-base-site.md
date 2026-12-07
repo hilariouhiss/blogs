@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 运行时依赖只有三个：`astro`、`pagefind`、`@astrojs/rss`。不许加 Tailwind、UI 框架、第三方 Markdown 插件包。devDependencies 只许 `vitest`、`subset-font`、`opentype.js`、`mdast-util-from-markdown`、`fontverter`。
+- 运行时依赖只有四个：`astro`、`pagefind`、`@astrojs/rss`、`@astrojs/markdown-remark`（Astro 7 的默认处理器不跑 remark 插件，`markdown.processor` 用它的 `unified()`）。不许加 Tailwind、UI 框架、第三方 Markdown 插件包。devDependencies 只许 `vitest`、`subset-font`、`opentype.js`、`mdast-util-from-markdown`、`fontverter`。
 - 纯静态，无后端、无密钥、无运行时费用。所有内容默认公开。
 - 中文优先；正文 18px / 1.9；正文栏 720px；配色 `#eef0f3` / `#0b0c0e` / `#5d6470` / 钴蓝 `#1f2de6`，页脚深色。
 - 字体：霞鹜文楷屏幕阅读版（中文）+ Maple Mono CN（代码），`public/fonts/` 里的两个 woff2（共 0.69 MB）提交进 git；构建前 `pnpm fonts` 比对字符覆盖，缺字就失败。
