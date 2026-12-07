@@ -217,18 +217,13 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .nav__actions { grid-column: 3; grid-row: 1; justify-self: end; }
 }
 
-/* 手机：56px 的条上放不下按钮，留品牌和四个词（按钮指向的搜索框在首页，页脚也有全部入口） */
+/* 手机：56px 的条上放不下品牌 + 四个词 + 按钮，留品牌和右侧的主操作
+   （组件库在没有脚本时也是这样：词收起，按钮还在）。 */
 @media (max-width: 639px) {
   .nav__logo { font-size: 20px; gap: 6px; }
   .nav__logo .mark { width: 18px; height: 18px; }
-  .nav__link { padding-inline: 6px; font-size: 15px; }
-  .nav__link::before, .nav__link[aria-current="page"]::after { left: 6px; right: 6px; }
-  .nav__actions { display: none; }
-}
-@media (max-width: 359px) {
-  .nav__logo { font-size: 18px; }
-  .nav__link { padding-inline: 4px; font-size: 14px; }
-  .nav__link::before, .nav__link[aria-current="page"]::after { left: 4px; right: 4px; }
+  .nav__links { display: none; }
+  .nav__actions { margin-left: auto; }
 }
 
 /* ---------------------------------------------------------------- 7. 页脚（反色的一栏） */
@@ -248,8 +243,8 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 }
 .footer__brand { grid-column: span 6; display: grid; gap: var(--s-4); justify-items: start; align-content: start; }
 .footer__lede {
-  font: 400 var(--t-h3)/1.25 var(--font-display); letter-spacing: -0.01em;
-  max-width: 22ch; color: var(--ink);
+  font: 400 var(--t-lead)/1.25 var(--font-display); letter-spacing: -0.01em;
+  max-width: 30ch; color: var(--ink);
 }
 .footer__col { grid-column: span 3; }
 .footer__col h3 {

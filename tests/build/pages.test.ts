@@ -19,11 +19,11 @@ const html = (file: string) => {
 describe('关于页（临时占位）', () => {
   const about = () => html('about/index.html');
 
-  it('是中文文档，并且引了站内字体与样式', () => {
+  it('是中文文档，并且引了站内字体与打包后的样式', () => {
     const page = about();
     expect(page).toContain('lang="zh-CN"');
     expect(page).toContain('href="/blogs/fonts/fonts.css"');
-    expect(page).toContain('<link rel="stylesheet"');
+    expect(page).toMatch(/<link rel="stylesheet" href="\/blogs\/_astro\/[^"]+\.css"/);
   });
 
   it('标题按“页面｜非易失”的格式', () => {
@@ -37,18 +37,18 @@ describe('关于页（临时占位）', () => {
     expect(page).toContain('<main id="top">');
     expect(page).toContain('<h1 id="about-h">关于非易失</h1>');
 
-    const skip = page.indexOf('class="skip-link" href="#top"');
+    const skip = page.indexOf('<a class="skip-link" href="#top">跳到正文</a>');
     expect(skip).toBeGreaterThan(-1);
     expect(skip).toBeLessThan(page.indexOf('class="nav__logo"'));
   });
 
-  it('导航有四个词，并且只有当前页带 aria-current="page"', () => {
+  it('导航有四个词和一个「搜索笔记」按钮，只有当前页带 aria-current="page"', () => {
     const page = about();
     expect(page).toContain('href="/blogs/notes/"');
     expect(page).toContain('href="/blogs/articles/"');
     expect(page).toContain('href="/blogs/tags/"');
     expect(page).toContain('href="/blogs/about/"');
-    expect(page).toContain('>搜索笔记</a>');
+    expect(page).toContain('<a class="btn btn--primary" href="/blogs/#search">搜索笔记</a>');
 
     expect(page.match(/aria-current="page"/g)).toHaveLength(1);
     expect(page).toContain(
@@ -60,10 +60,24 @@ describe('关于页（临时占位）', () => {
     const page = about();
     expect(page).toContain('<footer class="footer"');
     expect(page).toContain('class="mark" data-mark="dots"');
-    expect(page).toContain('href="/blogs/#map"');
-    expect(page).toContain('href="/blogs/#latest"');
-    expect(page).toContain('href="/blogs/rss.xml"');
-    expect(page).toContain('订阅源');
+    expect(page).toContain('<h3>笔记</h3>');
+    expect(page).toContain('<h3>浏览</h3>');
+
+    expect(page).toContain('<a href="/blogs/#map">领域地图</a>');
+    expect(page).toContain('<a href="/blogs/#latest">先读这 6 篇</a>');
+    expect(page).toContain('<a href="/blogs/notes/">全部笔记</a>');
+    expect(page).toContain('<a href="/blogs/tags/">标签</a>');
+    expect(page).toContain('<a href="/blogs/articles/">文章</a>');
+    expect(page).toContain('<a href="/blogs/about/">关于</a>');
+
+    expect(page).toContain('<a href="/blogs/rss.xml">订阅源</a>');
     expect(page).toContain('© 2026 非易失');
+  });
+
+  it('页脚那句话里的篇数与主题数是构建时算出来的', () => {
+    const page = about();
+    expect(page).toMatch(/<p class="footer__lede">\d+ 篇嵌入式笔记，\d+ 个主题。<\/p>/);
+    // 当前内容：27 篇领域笔记、6 个主题（地图与使用指南不计入）。
+    expect(page).toContain('<p class="footer__lede">27 篇嵌入式笔记，6 个主题。</p>');
   });
 });

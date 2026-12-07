@@ -1,5 +1,8 @@
 ---
+import { getCollection } from 'astro:content';
 import '../styles/site.css';
+import { isDraft } from '../lib/slug';
+import { siteStats } from '../lib/site-stats';
 
 interface Props {
   /** 页面名，拼在「｜非易失」前面 */
@@ -14,6 +17,16 @@ interface Props {
 const { title, desc, ogTitle, ogDesc, current } = Astro.props;
 const base = import.meta.env.BASE_URL;   // 结尾带斜杠，例如 /blogs/
 const url = (path = '') => `${base}${path}`;
+
+// 页脚那句里的两个数字在这里算（笔记增减时自己变），口径见 site-stats.ts。
+const notes = await getCollection('notes');
+const stats = siteStats(
+  notes.map((entry) => ({
+    draft: isDraft(entry.data, entry.filePath ?? entry.id),
+    type: entry.data.type,
+    domain: entry.data.domain,
+  })),
+);
 
 const nav = [
   { key: 'notes', label: '笔记', href: url('notes/') },
@@ -69,7 +82,7 @@ const nav = [
         <div class="footer__grid">
           <div class="footer__brand">
             <a class="nav__logo" href={base}><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>
-            <p class="footer__lede">27 篇嵌入式笔记，6 个主题。</p>
+            <p class="footer__lede">{stats.notes} 篇嵌入式笔记，{stats.topics} 个主题。</p>
           </div>
           <div class="footer__col">
             <h3>笔记</h3>
