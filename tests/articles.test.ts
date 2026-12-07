@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARTICLE_PAGE_SIZE,
   absoluteUrl,
   articleHref,
+  articleReadingProps,
+  articleRows,
   entryDate,
   feedDescription,
+  feedEntries,
   feedItems,
   noteHref,
   sortByDateDesc,
   truncate,
+  truncateAtClause,
   type FeedEntry,
 } from '../src/lib/articles';
 
@@ -61,11 +66,11 @@ describe('sortByDateDesc', () => {
     ]);
   });
 
-  it('同一天保持传入顺序', () => {
+  it('同一天按 id 排，与传入顺序无关', () => {
     const entries = [
+      { id: 'third', created: '2026-01-01' },
       { id: 'first', created: '2026-01-01' },
       { id: 'second', created: '2026-01-01' },
-      { id: 'third', created: '2026-01-01' },
     ];
     expect(sortByDateDesc(entries).map((entry) => entry.id)).toEqual([
       'first',
@@ -84,6 +89,70 @@ describe('sortByDateDesc', () => {
   });
 });
 
+describe('articleRows', () => {
+  it('先按日期排好再映射：较新的文章排在前面（不按 id、不按传入顺序）', () => {
+    const rows = articleRows(
+      [
+        { id: 'z-older', body: '', data: { title: '旧文章', created: '2026-01-01' } },
+        {
+          id: 'a-newer',
+          body: '',
+          data: { title: '新文章', created: '2026-11-01', updated: '2026-12-09' },
+        },
+      ],
+      '/blogs/',
+    );
+    expect(rows.map((row) => row.id)).toEqual(['a-newer', 'z-older']);
+    expect(rows.map((row) => row.href)).toEqual([
+      '/blogs/articles/a-newer/',
+      '/blogs/articles/z-older/',
+    ]);
+  });
+
+  it('草稿不进列表；日期与篇数保留', () => {
+    const rows = articleRows(
+      [
+        { id: 'live', body: '', data: { created: '2026-01-01' } },
+        { id: 'draft', body: '', data: { created: '2026-02-01', draft: true } },
+      ],
+      '/blogs',
+    );
+    expect(rows.map((row) => row.id)).toEqual(['live']);
+    expect(rows[0].date).toBe('2026-01-01');
+  });
+
+  it('每页 20 篇', () => {
+    expect(ARTICLE_PAGE_SIZE).toBe(20);
+  });
+});
+
+describe('articleReadingProps', () => {
+  it('带上标签、日期、字数与二级标题，标题与描述由内容算', () => {
+    const props = articleReadingProps(
+      {
+        id: 'x',
+        body: '正文 有 空格',
+        data: {
+          title: '文章标题',
+          created: '2026-12-01',
+          updated: '2026-12-02',
+          tags: ['RTOS', 'FreeRTOS'],
+        },
+      },
+      [
+        { depth: 1, slug: '一', text: '一' },
+        { depth: 2, slug: '二', text: '二' },
+      ],
+    );
+    expect(props.title).toBe('文章标题');
+    expect(props.desc).toBe('文章标题：非易失的文章。');
+    expect(props.tags).toEqual(['RTOS', 'FreeRTOS']);
+    expect(props.words).toBe(5);
+    expect(props.headings.map((heading) => heading.slug)).toEqual(['二']);
+    expect(props.draft).toBe(false);
+  });
+});
+
 describe('truncate', () => {
   it('不超过上限时原样返回，空白压平', () => {
     expect(truncate('  a\n b  ', 10)).toBe('a b');
@@ -94,6 +163,25 @@ describe('truncate', () => {
     expect(truncate('一二三四', 3)).toBe('一二三…');
     // 按码位而不是 UTF-16 单元：一个 emoji 算一个字。
     expect(truncate('😀😀', 1)).toBe('😀…');
+  });
+});
+
+describe('truncateAtClause', () => {
+  it('不超过上限时原样返回', () => {
+    expect(truncateAtClause('第一句，第二句。', 20)).toBe('第一句，第二句。');
+  });
+
+  it('优先断在句号、分号，其次逗号、顿号、冒号', () => {
+    expect(truncateAtClause(`${'甲'.repeat(10)}；${'乙'.repeat(20)}`, 15)).toBe(
+      `${'甲'.repeat(10)}；…`,
+    );
+    expect(truncateAtClause(`${'甲'.repeat(10)}，${'乙'.repeat(20)}`, 15)).toBe(
+      `${'甲'.repeat(10)}，…`,
+    );
+  });
+
+  it('没有标点时硬截', () => {
+    expect(truncateAtClause('字'.repeat(30), 10)).toBe(`${'字'.repeat(10)}…`);
   });
 });
 
@@ -113,6 +201,36 @@ describe('feedDescription', () => {
     const description = feedDescription(long, '兜底句');
     expect(description).toHaveLength(121);
     expect(description.endsWith('…')).toBe(true);
+  });
+
+  it('超过上限时断在分句边界，不切在词中间', () => {
+    const long = `> [!summary]\n> ${'甲'.repeat(60)}，${'乙'.repeat(100)}。`;
+    const description = feedDescription(long, '兜底句');
+    expect(description).toBe(`${'甲'.repeat(60)}，…`);
+  });
+});
+
+describe('feedEntries', () => {
+  it('领域地图带上地图说明，其余条目留给 summary', () => {
+    const entries = feedEntries(
+      [
+        {
+          id: '嵌入式软件开发地图',
+          body: '# 地图',
+          data: { title: '嵌入式软件开发地图', type: 'moc', created: '2026-12-04' },
+        },
+        { id: 'note', body: '> [!summary]\n> 普通笔记。', data: { created: '2026-12-04' } },
+      ],
+      [{ id: 'a', body: '> [!summary]\n> 文章。', data: { created: '2026-12-04', draft: true } }],
+      { mapDescription: '按主题排列的 27 篇笔记。' },
+    );
+    expect(entries).toHaveLength(3);
+    expect(entries[0].description).toBe('按主题排列的 27 篇笔记。');
+    expect(entries[0].kind).toBe('note');
+    expect(entries[1].description).toBeUndefined();
+    expect(entries[2].kind).toBe('article');
+    // 草稿标记跟着条目走，feedItems 统一排除。
+    expect(entries[2].draft).toBe(true);
   });
 });
 
@@ -174,5 +292,34 @@ describe('feedItems', () => {
     expect(
       feedItems(entries, { base: '/blogs/', site: 'https://example.github.io/blogs', limit: 3 }),
     ).toHaveLength(3);
+  });
+
+  it('同一天的条目按 id 排：打乱输入也得到同一个顺序', () => {
+    const tied: FeedEntry[] = [
+      { id: 'b', kind: 'note', title: 'B', created: '2026-12-04' },
+      { id: 'a', kind: 'note', title: 'A', created: '2026-12-04' },
+      { id: 'c', kind: 'note', title: 'C', updated: '2026-12-04' },
+    ];
+    const options = { base: '/blogs/', site: 'https://example.github.io/blogs' };
+    const forward = feedItems(tied, options).map((item) => item.title);
+    const reversed = feedItems([...tied].reverse(), options).map((item) => item.title);
+    expect(forward).toEqual(['A', 'B', 'C']);
+    expect(reversed).toEqual(forward);
+  });
+
+  it('显式描述优先：领域地图用单独的一句话', () => {
+    const items = feedItems(
+      [
+        {
+          id: '嵌入式软件开发地图',
+          kind: 'note',
+          title: '嵌入式软件开发地图',
+          created: '2026-12-04',
+          description: '按主题排列的 27 篇笔记，写了阅读顺序。',
+        },
+      ],
+      { base: '/blogs/', site: 'https://example.github.io/blogs' },
+    );
+    expect(items[0].description).toBe('按主题排列的 27 篇笔记，写了阅读顺序。');
   });
 });

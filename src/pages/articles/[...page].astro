@@ -1,0 +1,72 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { ARTICLE_PAGE_SIZE, articleRows, type ArticleRow } from '../../lib/articles';
+
+// 全部文章，每页 20 篇（设计文档 6.2），用 Astro 的 paginate()：
+// 第 1 页是 /articles/，之后是 /articles/2/、/articles/3/……
+// 没有文章时 paginate([]) 不生成第 1 页，这里补一条空路径，让空态照常出现。
+export async function getStaticPaths({ paginate }) {
+  const rows = articleRows(await getCollection('articles'), import.meta.env.BASE_URL);
+  if (rows.length === 0) {
+    return [{ params: { page: undefined }, props: { page: undefined } }];
+  }
+  return paginate(rows, { pageSize: ARTICLE_PAGE_SIZE });
+}
+
+interface PageData {
+  data: ArticleRow[];
+  currentPage: number;
+  lastPage: number;
+  total: number;
+  url: { prev?: string; next?: string };
+}
+
+interface Props {
+  page?: PageData;
+}
+
+const { page } = Astro.props as Props;
+const rows = page?.data ?? [];
+const base = import.meta.env.BASE_URL;
+const desc = '从笔记整理出来、可以对外分享的完整文章。';
+---
+
+<Base title="文章" desc={desc} current="articles" ignoreSearch>
+  <div class="page" id="articles">
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="articles-h">文章</h1>
+        <p>从笔记里整理出来、可以对外分享的完整内容。</p>
+      </div>
+
+      {rows.length === 0 ? (
+        <>
+          <div class="prose">
+            <p>还没有文章。写好后会出现在这里。</p>
+          </div>
+          <p><a class="link" href={`${base}notes/`}>查看笔记</a></p>
+        </>
+      ) : (
+        <>
+          <ul class="rows rows--notes">
+            {rows.map((row) => (
+              <li class="note" data-id={row.id}>
+                <a class="rows__name" href={row.href}>{row.title}</a>
+                {row.date && <span class="rows__value">{row.date}</span>}
+              </li>
+            ))}
+          </ul>
+
+          {page !== undefined && page.lastPage > 1 && (
+            <nav class="pager" aria-label="分页">
+              {page.url.prev ? <a href={page.url.prev}>上一页</a> : <span>上一页</span>}
+              <span>第 {page.currentPage} / {page.lastPage} 页</span>
+              {page.url.next ? <a href={page.url.next}>下一页</a> : <span>下一页</span>}
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  </div>
+</Base>
