@@ -1,0 +1,105 @@
+---
+// 阅读页版式：面包屑、标题、信息行、标签、右侧目录、正文一栏、反向链接、页脚。
+// 笔记页与文章页共用；正文由页面通过 slot 放进来，data-pagefind-body 只裹正文。
+import Base from './Base.astro';
+import Backlinks from '../components/Backlinks.astro';
+import Callout from '../components/Callout.astro';
+import Toc from '../components/Toc.astro';
+import { slug } from '../lib/slug';
+
+interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface BacklinkRow {
+  id: string;
+  title: string;
+  href: string;
+  count: number;
+}
+
+interface Props {
+  /** 页面标题（浏览器标签页里再加「｜非易失」）。 */
+  title: string;
+  desc: string;
+  /** 笔记的面包屑是「笔记 / 主题」，文章是「文章」。 */
+  kind?: 'note' | 'article';
+  domain?: string;
+  created?: string;
+  status?: string;
+  tags?: string[];
+  /** 正文字数：去掉空白后的字符数。 */
+  words: number;
+  draft?: boolean;
+  headings?: TocHeading[];
+  backlinks?: BacklinkRow[];
+}
+
+const {
+  title,
+  desc,
+  kind = 'note',
+  domain,
+  created,
+  status,
+  tags = [],
+  words,
+  draft = false,
+  headings = [],
+  backlinks = [],
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL; // 结尾带斜杠，例如 /blogs/
+const url = (path = '') => `${base}${path}`;
+const list =
+  kind === 'note'
+    ? { href: url('notes/'), label: '笔记' }
+    : { href: url('articles/'), label: '文章' };
+---
+
+<Base title={title} desc={desc} ogTitle={title} current={kind === 'note' ? 'notes' : 'articles'}>
+  <article class="note">
+    <header class="note-head">
+      <div class="wrap">
+        <p class="note-crumb">
+          <a href={list.href}>{list.label}</a>
+          {kind === 'note' && domain && (
+            <>
+              <span aria-hidden="true">/</span>
+              <a href={`${url('notes/')}#${slug(domain)}`}>{domain}</a>
+            </>
+          )}
+        </p>
+        <h1>{title}</h1>
+        <p class="note-meta">
+          {domain && <span><span class="note-meta__k">主题</span>{domain}</span>}
+          {created && <span><span class="note-meta__k">写于</span>{created}</span>}
+          {status && <span><span class="note-meta__k">状态</span>{status}</span>}
+          <span><span class="note-meta__k">正文</span>{words} 字</span>
+          {draft && <span class="note-draft">草稿</span>}
+        </p>
+        {tags.length > 0 && (
+          <ul class="note-tags" aria-label="标签">
+            {tags.map((tag) => (
+              <li><a href={`${url('tags/')}${slug(tag)}/`}>#{tag}</a></li>
+            ))}
+          </ul>
+        )}
+        {draft && import.meta.env.DEV && (
+          <Callout type="warning" title="草稿">这篇笔记还没发布，只在本地预览里出现。</Callout>
+        )}
+      </div>
+    </header>
+
+    <div class="wrap note-body">
+      <Toc headings={headings} />
+      <div class="prose note-prose" data-pagefind-body>
+        <slot />
+      </div>
+    </div>
+
+    <Backlinks backlinks={backlinks} />
+  </article>
+</Base>

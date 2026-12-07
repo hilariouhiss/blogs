@@ -1,0 +1,35 @@
+---
+// 「引用这篇的笔记」：来源按领域地图顺序排，地图那篇在最后（顺序在页面里算好）。
+// 一句链接数、来源数是构建时算出来的：14 处链接来自 10 篇笔记。
+
+interface BacklinkRow {
+  id: string;
+  title: string;
+  href: string;
+  count: number;
+}
+
+interface Props {
+  backlinks: BacklinkRow[];
+}
+
+const { backlinks } = Astro.props;
+const total = backlinks.reduce((sum, link) => sum + link.count, 0);
+---
+
+{backlinks.length > 0 && (
+  <section class="wrap note-backlinks" data-pagefind-ignore aria-labelledby="backlinks-h">
+    <div class="section-head">
+      <h2 id="backlinks-h">引用这篇的笔记</h2>
+      <p>{total} 处链接来自 {backlinks.length} 篇笔记。改这篇的时候，顺着它们看一遍。</p>
+    </div>
+    <ul class="rows rows--backlinks">
+      {backlinks.map((link) => (
+        <li>
+          <a class="rows__name" href={link.href}>{link.title}</a>
+          <span class="rows__value">{link.count} 处</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

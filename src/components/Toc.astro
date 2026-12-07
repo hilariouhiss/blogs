@@ -1,0 +1,29 @@
+---
+// 本页目录：只列二级标题，链接用 Astro 生成的标题 id。
+// DOM 里排在正文前面；宽屏时靠 CSS grid 放到右侧，1023px 及以下就是正文上方的一节。
+
+interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: TocHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+{headings.length > 0 && (
+  <aside class="note-toc" data-pagefind-ignore aria-labelledby="toc-h">
+    <p class="t-label" id="toc-h">本页目录</p>
+    <ol class="note-toc__list">
+      {headings.map((heading) => (
+        <li class="note-toc__item note-toc__item--h2">
+          <a href={`#${heading.slug}`}>{heading.text}</a>
+        </li>
+      ))}
+    </ol>
+  </aside>
+)}

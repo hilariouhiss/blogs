@@ -3,8 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import { checkMap, parseMap } from './src/lib/map.ts';
+import { siteIndex } from './src/lib/site-index.ts';
 import { buildIds, frontmatterSlug } from './src/lib/slug.ts';
+import { callouts } from './src/remark/callouts.ts';
+import { fenceKind } from './src/remark/fence-kind.ts';
+import { stripFirstH1, stripTaskCheckboxes } from './src/remark/strip-h1.ts';
+import { wikilinks } from './src/remark/wikilinks.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
@@ -93,6 +99,40 @@ if (missingInMap.length > 0 || missingFiles.length > 0) {
   throw new Error(`领域地图与笔记不同步：\n- ${problems.join('\n- ')}`);
 }
 
+// 全站索引在这里建一次：双链的解析、失效收集与反向链接都读同一份。
+const index = siteIndex();
+const publicBase = `${(process.env.BASE_PATH ?? '/blogs').replace(/\/+$/, '')}/`;
+
+/** 双链目标 → 站内地址；草稿与找不到的目标返回 null。 */
+const resolveHref = (target) => {
+  const trimmed = target.trim();
+  const name = trimmed.slice(trimmed.lastIndexOf('/') + 1).replace(/\.md$/i, '').trim();
+  const note = index.noteByName.get(name);
+  if (note === undefined || note.draft) return null;
+  return `${publicBase}notes/${note.id}/`;
+};
+
+// 失效双链在构建结束时汇总成一行，方便所有者修。
+const brokenTargets = [];
+const onBroken = (target) => {
+  const trimmed = target.trim();
+  const name = trimmed.slice(trimmed.lastIndexOf('/') + 1).replace(/\.md$/i, '').trim();
+  if (name !== '' && !brokenTargets.includes(name)) brokenTargets.push(name);
+};
+
+const brokenLinkReport = {
+  name: 'broken-wikilinks',
+  hooks: {
+    'astro:build:done': ({ logger }) => {
+      logger.info(
+        brokenTargets.length === 0
+          ? '失效双链：无'
+          : `失效双链：${brokenTargets.join('、')}`,
+      );
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   site: process.env.SITE_URL ?? 'https://example.github.io/blogs',
@@ -104,7 +144,22 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
+  integrations: [brokenLinkReport],
   markdown: {
-    remarkPlugins: [],
+    // Astro 7 默认的 Sätteri 处理器不跑 remark/rehype 插件；这里显式用 unified 处理器，
+    // 双链、提示框、正文清理与代码块分类都挂上去。shiki 配置照旧。
+    processor: unified({
+      remarkPlugins: [
+        () => wikilinks(resolveHref, onBroken),
+        callouts,
+        stripFirstH1,
+        stripTaskCheckboxes,
+      ],
+      rehypePlugins: [fenceKind],
+    }),
+    shikiConfig: { theme: 'github-light' },
+    // 没标语言的代码块留给 fenceKind 分类；否则 shiki 会把它们当 plaintext 高亮，
+    // 生成的 <pre> 已经有 shiki 类名，就没法再加 code--diagram 了。
+    syntaxHighlight: { type: 'shiki', excludeLangs: ['plaintext'] },
   },
 });

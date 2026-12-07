@@ -54,7 +54,7 @@ const nav = [
     <meta name="generator" content={Astro.generator} />
   </head>
   <body>
-    <header class="nav">
+    <header class="nav" data-pagefind-ignore>
       <div class="wrap nav__bar">
         <a class="skip-link" href="#top">跳到正文</a>
         <a class="nav__logo" href={base}><span class="mark" data-mark="dots" aria-hidden="true"></span>非易失</a>
@@ -77,7 +77,7 @@ const nav = [
       <slot />
     </main>
 
-    <footer class="footer" aria-label="页脚">
+    <footer class="footer" data-pagefind-ignore aria-label="页脚">
       <div class="wrap">
         <div class="footer__grid">
           <div class="footer__brand">

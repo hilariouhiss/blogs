@@ -1,0 +1,16 @@
+---
+// 提示框的外壳。笔记正文里的 `> [!summary]` 由 remark 插件直接生成 aside（留在正文里），
+// 这个组件给页面级提示用（例如开发预览里的草稿说明）。
+
+interface Props {
+  type?: string;
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+---
+
+<aside class={`callout callout--${type}`}>
+  {title && <p class="callout__title">{title}</p>}
+  <slot />
+</aside>
