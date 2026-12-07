@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 // 这些断言读的是构建产物：先 `pnpm build`，再 `pnpm vitest run tests/build/home.test.ts`。
@@ -61,9 +62,15 @@ describe('首页', () => {
     expect(p).toContain('PendSV');
     expect(p).toContain('8 篇笔记匹配');
     expect(p.match(/class="kb-row"/g)).toHaveLength(6);
+    // 命中的词在标题里也加下划线（设计文档 6.3），片段里有 <mark>。
+    expect(p).toContain('<span class="kb-row__t">FreeRTOS 任务切换：<mark>PendSV</mark> 与现场出入栈</span>');
     expect(p).toMatch(/<mark>PendSV<\/mark>/);
-    // 第一行就是那篇讲切换的笔记，带标题、片段与主题。
-    expect(p).toContain('FreeRTOS 任务切换：PendSV 与现场出入栈');
+    // 真实输入之后的行才是活的：列表是 polite 的 live region，示例行 inert。
+    expect(p).toContain('<ul class="kb-window__list" data-search-list aria-live="polite" aria-label="匹配的笔记">');
+    expect(p).toMatch(/class="kb-row" tabindex="-1"/);
+    expect(p).toContain('role="region"');
+    expect(p).toContain('搜索结果：左边是 6 个主题');
+    expect(p).not.toContain('搜索结果示意');
     expect(p.match(/class="kb-row__m">RTOS</g)).not.toBeNull();
   });
 
@@ -81,7 +88,7 @@ describe('首页', () => {
     expect(p.match(/class="rows__value">\d+ 篇/g)).not.toBeNull();
 
     expect(p).toContain('<svg');
-    expect(p).toMatch(/role="img"[^>]*aria-label="嵌入式软件开发分六个主题/);
+    expect(p).toMatch(/role="img"[^>]*aria-label="嵌入式软件开发分 6 个主题/);
     // 读地图那篇笔记。
     expect(p).toContain('href="/blogs/notes/嵌入式软件开发地图/"');
     expect(p).toContain('读领域地图这篇笔记');
@@ -93,12 +100,12 @@ describe('首页', () => {
     expect(p).toContain('href="/blogs/tags/rtos/"');
     expect(p).toContain('href="/blogs/tags/通信协议/"');
 
-    expect(p).toContain('<p class="t-stat">101</p>');
-    expect(p).toContain('<p class="t-stat">255</p>');
-    expect(p).toContain('<p class="t-stat">0</p>');
+    expect(p).toContain('<p class="t-stat" data-count="101">101</p>');
+    expect(p).toContain('<p class="t-stat" data-count="255">255</p>');
+    expect(p).toContain('<p class="t-stat" data-count="0">0</p>');
     expect(p).toContain('个标签');
     expect(p).toContain('处双链');
-    expect(p).toContain('处断链');
+    expect(p).toContain('处断链：每个链接都有目标');
   });
 
   it('先读这 6 篇：按地图顺序排，预览卡片是最后一篇（主题、日期、一句话、栈图）', () => {
@@ -131,13 +138,34 @@ describe('首页', () => {
     expect(p).toContain('先读这 6 篇');
   });
 
-  it('整页不进搜索索引', () => {
+  it('整页不进搜索索引：data-pagefind-ignore 在 <main> 上', () => {
     const p = page();
-    expect(p).toContain('data-pagefind-ignore');
+    expect(p).toContain('<main id="top" data-pagefind-ignore>');
   });
 
-  it('Pagefind 在构建之后生成索引：dist/pagefind/pagefind.js 存在，build 脚本串上了它', () => {
+  it('Pagefind 在构建之后生成索引：pagefind.js、29 篇笔记、没有别页', () => {
     expect(existsSync(path.join(dist, 'pagefind', 'pagefind.js'))).toBe(true);
+
+    const entry = JSON.parse(
+      readFileSync(path.join(dist, 'pagefind', 'pagefind-entry.json'), 'utf8'),
+    ) as { languages: Record<string, { page_count: number }> };
+    expect(entry.languages['zh-cn'].page_count).toBe(29);
+
+    // 每个片段都是一个被索引的页面：解码后都是 /notes/<标识>/，没有首页、列表页、标签页、关于页。
+    const fragments = readdirSync(path.join(dist, 'pagefind', 'fragment'));
+    expect(fragments).toHaveLength(29);
+    const urls = fragments.map((file) => {
+      const raw = gunzipSync(readFileSync(path.join(dist, 'pagefind', 'fragment', file))).toString('utf8');
+      const payload = raw.slice(raw.indexOf('{'));
+      return decodeURI((JSON.parse(payload) as { url: string }).url);
+    });
+    expect(new Set(urls).size).toBe(29);
+    for (const url of urls) {
+      expect(url).toMatch(/^\/notes\/[^/]+\/$/);
+      expect(url).not.toBe('/notes/');
+      expect(url.startsWith('/tags/')).toBe(false);
+      expect(url.startsWith('/about/')).toBe(false);
+    }
 
     const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;

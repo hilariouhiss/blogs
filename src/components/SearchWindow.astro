@@ -2,6 +2,9 @@
 // 首页第一屏右边那扇窗口：网站自己的搜索结果。构建时先放 `PendSV` 的示例结果
 // （用 match() 在笔记数据上算，和浏览器里空输入时看到的一样），输入时由 search.ts 换成真结果。
 // 类名照原型，但不带组件库：白底、圆角、左侧主题栏、右侧结果列表，右下两边伸出画框被裁掉。
+// 构建时的示例行是 inert（tabindex="-1"）：它们只是第一屏的一个静物；输入之后的行才可点、可 Tab。
+
+import { markText } from '../lib/search-result';
 
 export interface SearchRow {
   title: string;
@@ -28,7 +31,7 @@ const { topics, facts, query, total, rows } = Astro.props;
 
 <div class="hero__media" aria-label="搜索结果窗口">
   <div class="kb-stage">
-    <div class="kb-window" role="group" aria-label="搜索结果示意：左边是六个主题，右边是匹配的笔记，每篇带一句话和主题。">
+    <div class="kb-window" role="region" aria-label={`搜索结果：左边是 ${topics.length} 个主题，右边是匹配的笔记，每篇带一句话和主题。`}>
       <div class="kb-window__bar">
         <span class="kb-window__crumb">非易失 <i>/</i> <b>笔记</b></span>
         <span class="kb-window__q">
@@ -44,11 +47,11 @@ const { topics, facts, query, total, rows } = Astro.props;
         </div>
         <div class="kb-window__main">
           <p class="kb-window__count" data-search-count role="status">{total} 篇笔记匹配</p>
-          <ul class="kb-window__list" data-search-list>
+          <ul class="kb-window__list" data-search-list aria-live="polite" aria-label="匹配的笔记">
             {rows.map((row) => (
               <li>
                 <a class="kb-row" tabindex="-1" href={row.href}>
-                  <span class="kb-row__t">{row.title}</span>
+                  <span class="kb-row__t" set:html={markText(row.title, query)}></span>
                   <span class="kb-row__s" set:html={row.excerpt}></span>
                   <span class="kb-row__m">{row.topic}</span>
                 </a>

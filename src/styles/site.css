@@ -546,12 +546,21 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .kb-window__count { margin: 0; font-size: 13px; color: var(--muted); }
 .kb-window__list { margin: 12px 0 0; }
 .kb-row {
-  display: grid; gap: 4px; padding: 12px 0; color: inherit; text-decoration: none;
+  display: grid; gap: 2px; padding: 8px 0; color: inherit; text-decoration: none;
   border-top: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
 }
 .kb-row__t { font-weight: 500; font-size: 15px; line-height: 1.45; }
-.kb-row__s { font-size: 14px; line-height: 1.6; color: #3f454e; }
+.kb-row__s {
+  font-size: 13px; line-height: 1.55; color: #3f454e;
+  /* 两行封顶：六条结果要在一屏窗口里排得下（片段也短了，见 search.ts 的 excerptLength）。 */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
 .kb-row__m { font-size: 12px; color: var(--muted); }
+.kb-row__t mark {
+  background: none; color: inherit; font-weight: 500;
+  text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
 .kb-row__s mark {
   background: none; color: var(--ink); font-weight: 500;
   text-decoration: underline; text-decoration-color: var(--accent);
@@ -616,7 +625,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 #tags > .wrap { display: flex; flex-direction: column; }
 .tags-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s-7); row-gap: 0; }
 .tags-cols + .link { margin-top: var(--s-5); align-self: flex-start; }
-#tags .stats { margin-top: auto; }
+#tags .stats { margin-top: var(--s-7); }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s-5) var(--gutter); }
 .stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s-2); }
@@ -698,9 +707,9 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 
 /* 手机：每一屏都装得下，可点的行至少 44px 高。 */
 @media (max-width: 639px) {
-  .home-hero { padding-block: var(--s-5) var(--s-7); }
+  .home-hero { padding-block: var(--s-5) var(--s-5); }
   .home-section { padding-block: 96px 48px; }
-  #map { padding-block: 80px 40px; }
+  #map { padding-block: 80px var(--s-5); }
   .kb-window { left: 16px; top: 16px; right: -24px; bottom: -32px; }
   .kb-window__side { display: none; }
   .kb-window__body { grid-template-columns: minmax(0, 1fr); }
@@ -717,10 +726,12 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   #tags .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); }
   #tags .stats .t-small { font-size: 13px; }
   #latest { padding-block: 72px var(--s-5); }
+  #latest > .wrap { display: flex; flex-direction: column; }
   .latest-list { gap: var(--s-3); }
-  .latest-grid { gap: var(--s-4); }
+  .latest-grid { gap: var(--s-4); flex: 1 1 auto; min-height: 0; }
   .rows--latest .rows__value { display: none; }
-  .note-frame { aspect-ratio: auto; height: auto; padding: var(--s-3); }
+  .note-preview { flex: 1 1 auto; min-height: 180px; display: flex; }
+  .note-frame { aspect-ratio: auto; flex: 1 1 auto; height: auto; padding: var(--s-3); }
   .note-card { gap: var(--s-2); padding: var(--s-4); }
   .note-card__title { font-size: 18px; }
   .note-card__summary { font-size: 14px; }

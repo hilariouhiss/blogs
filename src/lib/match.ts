@@ -35,7 +35,7 @@ const escapeHtml = (text: string): string =>
  * 搜索结果里的一行片段：命中处前后各取 `radius` 个字，命中处包上 <mark>。
  * 两端被截断的地方加省略号。首页的示例结果在构建时用它生成片段；查不到时取开头一段。
  */
-export function excerptAround(text: string, query: string, radius = 40): string {
+export function excerptAround(text: string, query: string, radius = 20): string {
   const q = query.trim();
   const flat = text.replace(/\s+/g, ' ').trim();
   if (q === '') return escapeHtml(flat.slice(0, radius * 2));

@@ -16,9 +16,12 @@ interface Props {
   current?: 'notes' | 'articles' | 'tags' | 'about';
   /** 首页那一栏页脚：一句总结、站名大字与两列导航，占一屏。内页用普通页脚。 */
   closing?: boolean;
+  /** 整页不进搜索索引（首页）：把 data-pagefind-ignore 放在 <main> 上，而不是每一节。 */
+  ignoreSearch?: boolean;
 }
 
-const { title, docTitle, desc, ogTitle, ogDesc, current, closing = false } = Astro.props;
+const { title, docTitle, desc, ogTitle, ogDesc, current, closing = false, ignoreSearch = false } =
+  Astro.props;
 const pageTitle = docTitle ?? `${title}｜非易失`;
 const base = import.meta.env.BASE_URL;   // 结尾带斜杠，例如 /blogs/
 const url = (path = '') => `${base}${path}`;
@@ -78,7 +81,7 @@ const nav = [
       </div>
     </header>
 
-    <main id="top">
+    <main id="top" data-pagefind-ignore={ignoreSearch ? '' : undefined}>
       <slot />
     </main>
 

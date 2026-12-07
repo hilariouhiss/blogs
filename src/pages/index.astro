@@ -114,8 +114,8 @@ const sampleRows: SearchRow[] = sampleHits.slice(0, 6).map((record) => {
 const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} 个主题，从上电启动到 OTA 升级，写给三个月后的自己和同行。`;
 ---
 
-<Base title="首页" docTitle="非易失：嵌入式软件开发知识库" desc={desc} closing>
-  <section class="home-hero" data-pagefind-ignore aria-labelledby="hero-h">
+<Base title="首页" docTitle="非易失：嵌入式软件开发知识库" desc={desc} closing ignoreSearch>
+  <section class="home-hero" aria-labelledby="hero-h">
     <div class="wrap hero__grid">
       <div class="hero__text">
         <h1 id="hero-h">嵌入式软件开发知识库</h1>
@@ -142,7 +142,7 @@ const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} �
     </div>
   </section>
 
-  <section class="home-section" id="map" data-pagefind-ignore aria-labelledby="map-h">
+  <section class="home-section" id="map" aria-labelledby="map-h">
     <div class="wrap map-grid">
       <div class="section-head map-head">
         <h2 id="map-h"><span class="nb">嵌入式软件开发</span>地图</h2>
@@ -173,7 +173,7 @@ const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} �
     </div>
   </section>
 
-  <section class="home-section" id="tags" data-pagefind-ignore aria-labelledby="tags-h">
+  <section class="home-section" id="tags" aria-labelledby="tags-h">
     <div class="wrap">
       <div class="section-head">
         <h2 id="tags-h">双链和标签</h2>
@@ -197,21 +197,21 @@ const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} �
       <div class="stats">
         <div>
           <p class="t-small muted">个标签</p>
-          <p class="t-stat">{tags.length}</p>
+          <p class="t-stat" data-count={tags.length}>{tags.length}</p>
         </div>
         <div>
           <p class="t-small muted">处双链，连着 {stats.notes} 篇笔记</p>
-          <p class="t-stat">{linkCount}</p>
+          <p class="t-stat" data-count={linkCount}>{linkCount}</p>
         </div>
         <div>
-          <p class="t-small muted">处断链：每个链接都有目标</p>
-          <p class="t-stat">{broken}</p>
+          <p class="t-small muted">{broken === 0 ? '处断链：每个链接都有目标' : '处断链'}</p>
+          <p class="t-stat" data-count={broken}>{broken}</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="home-section" id="latest" data-pagefind-ignore aria-labelledby="latest-h">
+  <section class="home-section" id="latest" aria-labelledby="latest-h">
     <div class="wrap latest-grid">
       <div class="latest-list">
         <div class="section-head">
@@ -246,7 +246,8 @@ const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} �
     </div>
   </section>
 
-  <!-- 示例窗口在浏览器里用同一份笔记数据重算：同步脚本先到，页面自己的模块脚本随后执行。 -->
+  <!-- 同步脚本先给出 window.NOTES_DATA（搜索行与主题要对）；页面自己的模块脚本随后执行。 -->
   <script is:inline src={`${base}notes-data.js`}></script>
   <script>import '../scripts/search';</script>
+  <script>import '../scripts/counter';</script>
 </Base>

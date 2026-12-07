@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { match, tagFilter } from '../src/lib/match';
+import { excerptAround, match, tagFilter } from '../src/lib/match';
 
 // 列表页与首页示例窗口共用这一个匹配函数：标题、标签、正文，大小写不敏感。
 const n = { t: 'FreeRTOS 任务切换', tags: ['RTOS'], text: 'PendSV 里完成切换' };
@@ -67,5 +67,36 @@ describe('tagFilter', () => {
       slug: 'rtos',
       active: true,
     });
+  });
+});
+
+describe('excerptAround', () => {
+  it('命中处包 <mark>，前后截断处加省略号', () => {
+    const text = '前'.repeat(30) + 'PendSV 在异常里完成切换' + '后'.repeat(30);
+    const excerpt = excerptAround(text, 'PendSV', 10);
+    expect(excerpt).toContain('<mark>PendSV</mark>');
+    expect(excerpt.startsWith('…')).toBe(true);
+    expect(excerpt.endsWith('…')).toBe(true);
+    expect(excerpt).toContain('在异常里完成切换');
+  });
+
+  it('同一段里的多处命中都标出来，大小写不敏感', () => {
+    const excerpt = excerptAround('pendsv 与 PendSV 是一回事', 'PendSV', 20);
+    expect(excerpt.match(/<mark>/g)).toHaveLength(2);
+    expect(excerpt).toBe('<mark>pendsv</mark> 与 <mark>PendSV</mark> 是一回事');
+  });
+
+  it('正文里的尖括号与引号被转义，只有 mark 是标签', () => {
+    const excerpt = excerptAround('见 <script>alert("x")</script> 里的 PendSV', 'PendSV', 40);
+    expect(excerpt).toContain('&lt;script&gt;');
+    expect(excerpt).toContain('&quot;x&quot;');
+    expect(excerpt).not.toContain('<script>');
+    expect(excerpt).toContain('<mark>PendSV</mark>');
+  });
+
+  it('查不到时取开头一段并转义；空查询不报错', () => {
+    const excerpt = excerptAround('<b>开头</b> 与更多内容', 'CAN', 4);
+    expect(excerpt).toBe('&lt;b&gt;开头&lt;/b…');
+    expect(excerptAround('<b>x</b>', '')).toBe('&lt;b&gt;x&lt;/b&gt;');
   });
 });

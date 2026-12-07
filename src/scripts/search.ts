@@ -3,15 +3,23 @@
 // 索引是构建的最后一步（package.json 的 build 里 `pagefind --site dist` 生成 dist/pagefind/），
 // 所以 `astro dev` 里没有它：动态 import 失败时窗口写一句怎么在本地试，页面不报错。
 // 示例结果在构建时就用 match() 在笔记数据上算好、写进 HTML（和 /notes-data.js 里的记录同一批），
-// 这里只在清空输入时把那段原样放回去；所以这个脚本不静态引用任何模块，
-// 列表页的筛选脚本也就不用跟着分成两个文件（见 tests/build/list.test.ts）。
+// 这里只在清空输入时把那段原样放回去。
+//
+// 只静态引用 search-result.ts（转义、标题里标命中、Pagefind 地址 → 主题）。
+// 不要在这里引 match.ts：列表页的筛选脚本引它，两个页面共用一个模块会让 Vite 把列表页的脚本
+// 拆成外部文件（tests/build/list.test.ts 断言它是内联的）。
+
+import { markText, topicOfUrl } from '../lib/search-result';
 
 interface PagefindResult {
   data: () => Promise<{ url: string; excerpt: string; meta: Record<string, string> }>;
 }
 
 interface PagefindModule {
-  search: (query: string) => Promise<{ results: PagefindResult[] }>;
+  search: (
+    query: string,
+    options?: { excerptLength?: number },
+  ) => Promise<{ results: PagefindResult[] }>;
 }
 
 declare global {
@@ -22,6 +30,8 @@ declare global {
 
 const base = import.meta.env.BASE_URL;
 const MAX_ROWS = 6;
+/** 结果片段只留 18 个词上下：六行要在一屏窗口里排得下（原型是两行以内）。 */
+const EXCERPT_LENGTH = 18;
 
 const input = document.querySelector<HTMLInputElement>('#hero-q');
 const go = document.querySelector<HTMLAnchorElement>('#hero-go');
@@ -82,19 +92,20 @@ if (input && go && list && count) {
     excerpt: string;
   }
 
-  const render = (rows: Row[], total: number): void => {
+  const render = (rows: Row[], total: number, query: string): void => {
     count.textContent = `${total} 篇笔记匹配`;
     list.replaceChildren(
       ...rows.map((row) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
         link.className = 'kb-row';
-        link.tabIndex = -1;
         link.href = row.href;
+        // 真结果可以 Tab 到、可以点（构建时的示例行仍是 inert）。
+        link.tabIndex = 0;
 
         const title = document.createElement('span');
         title.className = 'kb-row__t';
-        title.textContent = row.title;
+        title.innerHTML = markText(row.title, query);
 
         const snippet = document.createElement('span');
         snippet.className = 'kb-row__s';
@@ -147,16 +158,16 @@ if (input && go && list && count) {
       return;
     }
 
-    const response = await engine.search(query);
+    const response = await engine.search(query, { excerptLength: EXCERPT_LENGTH });
+    const notes = window.NOTES_DATA?.notes ?? [];
     const rows: Row[] = [];
     for (const result of response.results.slice(0, MAX_ROWS)) {
       const data = await result.data();
       rows.push({
         title: (data.meta.title ?? data.url).replace(/｜非易失$/, ''),
         href: data.url,
-        // 主题写在笔记数据里：按地址对上 /notes-data.js 的那一条。
-        topic:
-          window.NOTES_DATA?.notes.find((note) => note.href === data.url)?.topic ?? '',
+        // Pagefind 的地址是百分号编码的，笔记数据是原样的汉字：解码后再比。
+        topic: topicOfUrl(data.url, notes),
         excerpt: data.excerpt,
       });
     }
@@ -170,7 +181,7 @@ if (input && go && list && count) {
       return;
     }
 
-    render(rows, response.results.length);
+    render(rows, response.results.length, query);
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;

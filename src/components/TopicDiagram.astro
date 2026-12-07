@@ -1,7 +1,10 @@
 ---
-// 领域地图的示意图：十二列网格上的中心点与六个分支，静止的内联 SVG。
-// 六个标签与首页主题行同名同序（MCU 基础、RTOS、存储与升级、通信协议、工具链与调试、硬件基础），
-// 中心是「嵌入式软件开发」。没有任何脚本与动效，打印和读屏都按一张图处理。
+// 领域地图的示意图：中心点与每个主题一条分支，静止的内联 SVG。
+// 分支按主题数生成：六个用原型的位置（右上、右、右下、左下、左、左上），
+// 其他个数沿椭圆均匀排；超过 8 个主题时首页这套版式就放不下了，构建时直接停下并说清楚
+// （规则与位置都在 src/lib/hub.ts，vitest 直接测）。没有任何脚本与动效，打印和读屏都按一张图处理。
+
+import { HUB_CENTER as CENTER, hubSpokes } from '../lib/hub';
 
 interface Props {
   topics: { label: string; count: number }[];
@@ -9,17 +12,8 @@ interface Props {
 
 const { topics } = Astro.props;
 
-// 中心与六个分支的锚点（viewBox 560×400 的坐标），与主题顺序一一对应：
-// MCU 基础在右上、RTOS 在右、存储与升级在右下、通信协议在左下、工具链与调试在左、硬件基础在左上。
-const CENTER = { x: 280, y: 200 };
-const SPOKES = [
-  { x: 420, y: 92 },
-  { x: 472, y: 200 },
-  { x: 420, y: 308 },
-  { x: 145, y: 308 },
-  { x: 88, y: 200 },
-  { x: 145, y: 92 },
-];
+/** 位置按主题数生成；个数为 0 或超过画框容量时 hubSpokes 会抛错，构建停下。 */
+const SPOKES = hubSpokes(topics.length);
 
 /** 中文一个字一格，拉丁字母窄一些；字号 14，左右各留 12。 */
 const widthOf = (label: string): number => {
@@ -30,7 +24,7 @@ const widthOf = (label: string): number => {
 const centreWidth = widthOf('嵌入式软件开发');
 
 const alt =
-  '嵌入式软件开发分六个主题：' +
+  `嵌入式软件开发分 ${topics.length} 个主题：` +
   topics.map((topic) => `${topic.label} ${topic.count} 篇`).join('、') +
   '。';
 ---
