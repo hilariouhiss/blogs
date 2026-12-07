@@ -78,7 +78,7 @@ git add -A && git commit -m "chore: 骨架、依赖与构建脚本"
 - Test: `tests/fonts.test.ts`
 
 **Interfaces:**
-- Produces: `checkCoverage({ fontFile, chars }) -> { missing: string[] }`（从 `scripts/fonts.mjs` 导出，供测试）；`collectChars(contentDirs, extraStrings) -> Set<string>`；CLI `node scripts/fonts.mjs check|build`。
+- Produces: `checkCoverage({ fonts: { label: string; file: string }[], chars: Set<string> }) -> { missing: Record<string, string[]>; missingEverywhere: string[] }`（从 `scripts/fonts.mjs` 导出，供测试；`missingEverywhere` 是两个字体的字符表里都没有的字）；`collectChars(contentDirs, extraStrings) -> Set<string>`；CLI `node scripts/fonts.mjs check|build`。
 
 - [ ] **Step 1: 写失败的测试**
 
@@ -88,15 +88,21 @@ import { describe, it, expect } from 'vitest';
 import { checkCoverage, collectChars } from '../scripts/fonts.mjs';
 import path from 'node:path';
 
+const FONTS = [
+  { label: 'wenkai', file: 'public/fonts/lxgw-wenkai-screen-subset.woff2' },
+  { label: 'maple', file: 'public/fonts/maple-mono-subset.woff2' },
+];
+
 describe('checkCoverage', () => {
-  it('两个子集覆盖全站字符与制表线', () => {
+  it('每个字至少有一个字体能画；两边都没有的只有两个 emoji', () => {
     const chars = collectChars([path.resolve('src/content')], ['非易失', '搜索笔记']);
-    expect(checkCoverage({ fontFile: 'public/fonts/lxgw-wenkai-screen-subset.woff2', chars }).missing).toEqual([]);
-    expect(checkCoverage({ fontFile: 'public/fonts/maple-mono-subset.woff2', chars }).missing).toEqual([]);
+    const { missingEverywhere } = checkCoverage({ fonts: FONTS, chars });
+    expect(missingEverywhere.sort()).toEqual(['✅', '❌'].sort());
   });
-  it('缺字时列出缺的那个字', () => {
-    const { missing } = checkCoverage({ fontFile: 'public/fonts/maple-mono-subset.woff2', chars: new Set(['中', '𠀀']) });
-    expect(missing).toContain('𠀀');
+  it('单个字体缺字单独列出，不算致命', () => {
+    const { missing } = checkCoverage({ fonts: [FONTS[1]], chars: new Set(['中', '≈']) });
+    expect(missing.maple).toContain('≈');       // Maple 没有 ≈，WenKai 有
+    expect(missing.maple).not.toContain('中');
   });
 });
 ```
@@ -108,12 +114,12 @@ Expected: FAIL，`scripts/fonts.mjs` 不存在或没有导出。
 
 - [ ] **Step 3: 实现 `scripts/fonts.mjs`**
 
-`check`：用 `fontverter` + `opentype.js` 读 woff2 的 cmap，与 `collectChars` 比对；有缺字打印 `缺字：U+XXXX 字` 并 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `src/fonts/strings.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `原型/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
+`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `src/fonts/strings.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `原型/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
 
 - [ ] **Step 4: 运行测试，确认通过**
 
 Run: `pnpm vitest run tests/fonts.test.ts`
-Expected: PASS（先把两个 woff2 从 `原型/assets/fonts/` 复制进 `public/fonts/`）。
+Expected: PASS（先把两个 woff2 从 `原型/assets/fonts/` 复制进 `public/fonts/`；现有内容下 `missingEverywhere` 正好是 ✅ 和 ❌）。
 
 - [ ] **Step 5: 提交**
 
