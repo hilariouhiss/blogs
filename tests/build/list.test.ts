@@ -64,6 +64,17 @@ describe('笔记列表页', () => {
     expect(p).toContain('data-pagefind-ignore');
   });
 
+  it('说明句按领域笔记计数，与状态行的 29 行分开', () => {
+    const p = page();
+    expect(p).toContain(
+      '<p>27 篇领域笔记，分在 6 个主题里；另有领域地图与使用指南各一条。</p>',
+    );
+    expect(p).toContain(
+      'content="非易失的 27 篇领域笔记，分在 6 个主题里；另有领域地图与使用指南各一条。可以按标题、正文和标签筛选。"',
+    );
+    expect(p).toContain('data-filter-count role="status">29 篇笔记</p>');
+  });
+
   it('标题是「笔记｜非易失」，导航里只有「笔记」带 aria-current', () => {
     const p = page();
     expect(p).toContain('<title>笔记｜非易失</title>');

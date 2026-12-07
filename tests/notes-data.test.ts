@@ -98,6 +98,12 @@ describe('plainText', () => {
     expect(plainText('- **对比法**：同一个 APP。')).toBe('对比法：同一个 APP。');
   });
 
+  it('行内代码里的尖括号标识符保留，不被当成 HTML 标签删掉', () => {
+    expect(plainText('见 C11 的 `<stdatomic.h>`、`<optimized out>`、`<PC>`、`<ETag>`。')).toBe(
+      '见 C11 的 <stdatomic.h>、<optimized out>、<PC>、<ETag>。',
+    );
+  });
+
   it('列表项之间不跨行配对加粗标记', () => {
     expect(plainText('- **上一条**：说明。\n- **对比法**：下一条。')).toBe(
       '上一条：说明。 对比法：下一条。',

@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { parseMap } from '../../lib/map';
 import { noteGroups, noteSources } from '../../lib/notes-data';
-import { slug } from '../../lib/slug';
+import { isDraft, slug } from '../../lib/slug';
 import { siteStats } from '../../lib/site-stats';
 
 // 全部笔记，不分页：先「领域地图」，再按地图里主题的顺序分 domain 组，最后「未标领域」。
@@ -15,12 +15,12 @@ const groups = noteGroups(noteSources(entries), map, base);
 const total = groups.reduce((sum, group) => sum + group.notes.length, 0);
 const stats = siteStats(
   entries.map((entry) => ({
-    draft: entry.data.draft,
+    draft: isDraft(entry.data, entry.filePath ?? entry.id),
     type: entry.data.type,
     domain: entry.data.domain,
   })),
 );
-const desc = `非易失的全部 ${total} 篇笔记，按 ${stats.topics} 个主题分组，可以按标题、正文和标签筛选。`;
+const desc = `非易失的 ${stats.notes} 篇领域笔记，分在 ${stats.topics} 个主题里；另有领域地图与使用指南各一条。可以按标题、正文和标签筛选。`;
 ---
 
 <Base title="笔记" desc={desc} current="notes">
@@ -28,7 +28,7 @@ const desc = `非易失的全部 ${total} 篇笔记，按 ${stats.topics} 个主
     <div class="wrap">
       <div class="section-head">
         <h1 id="notes-h">笔记</h1>
-        <p>{stats.notes} 篇笔记，分在 {stats.topics} 个主题里，按领域地图建议的顺序排。</p>
+        <p>{stats.notes} 篇领域笔记，分在 {stats.topics} 个主题里；另有领域地图与使用指南各一条。</p>
       </div>
 
       <div class="list-filter" data-notes-filter role="search">

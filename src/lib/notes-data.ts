@@ -106,7 +106,6 @@ const inlineText = (line: string): string =>
     .replace(/(^|[\s(])\*([^*\n]+)\*(?=$|[\s).,，。；：])/g, '$1$2')
     .replace(/(^|[\s(])__([^_\n]+)__(?=$|[\s).,，。；：])/g, '$1$2')
     .replace(/\\([\\`*_{}\[\]()#+\-.!|>])/g, '$1')
-    .replace(/<[^>]+>/g, '')
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity: string, name: string) => {
       const named: Record<string, string> = {
         amp: '&',

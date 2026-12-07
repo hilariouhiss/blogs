@@ -2,7 +2,7 @@
 // 不依赖框架，也不请求搜索索引；每篇笔记的正文来自页面里同步加载的 /notes-data.js。
 // 没有脚本时所有行照常显示（行在 HTML 里，脚本只加 hidden）。
 
-import { match, type MatchNote } from '../lib/match';
+import { match, tagFilter, type MatchNote } from '../lib/match';
 
 interface NoteRecord extends MatchNote {
   id: string;
@@ -56,20 +56,21 @@ function wire(
   };
 
   const params = new URLSearchParams(window.location.search);
-  // 空字符串（`?tag=`）按没有标签处理。
-  let tag: string | null = params.get('tag') || null;
-  input.value = tag ?? params.get('q') ?? '';
+  // 空字符串（`?tag=`）按没有标签处理。地址栏的标签可以是原始名字（RTOS、CAN_FD），
+  // 也可以是已经 slug 的形式（rtos、can-fd）；比对行上的 data-tags 前统一过 slug()。
+  let source: string | null = params.get('tag') || null;
+  input.value = source ?? params.get('q') ?? '';
 
   const apply = (): void => {
     const typed = input.value.trim();
     // 地址栏带来的标签只在场里原样保留时生效；一开始编辑就切回普通匹配。
-    const activeTag = tag !== null && typed === tag ? tag : null;
+    const tag = tagFilter(source, typed);
     let shown = 0;
 
     for (const row of listRows) {
       const on =
-        activeTag !== null
-          ? (row.dataset.tags ?? '').split('|').includes(activeTag)
+        tag.active && tag.slug !== null
+          ? (row.dataset.tags ?? '').split('|').includes(tag.slug)
           : match(noteOf(row), typed);
       row.hidden = !on;
       if (on) shown += 1;
@@ -80,8 +81,8 @@ function wire(
     }
 
     count.textContent =
-      activeTag !== null
-        ? `${shown} 篇笔记带标签「${tagNames.get(activeTag) ?? activeTag}」`
+      tag.active && tag.slug !== null
+        ? `${shown} 篇笔记带标签「${tagNames.get(tag.slug) ?? tag.source ?? ''}」`
         : typed !== ''
           ? `${shown} 篇笔记匹配「${typed}」`
           : `${listRows.length} 篇笔记`;
@@ -89,7 +90,7 @@ function wire(
   };
 
   input.addEventListener('input', () => {
-    tag = null;
+    source = null;
     apply();
   });
   apply();
