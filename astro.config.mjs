@@ -7,6 +7,7 @@ import { unified } from '@astrojs/markdown-remark';
 import { checkMap, parseMap } from './src/lib/map.ts';
 import { siteIndex } from './src/lib/site-index.ts';
 import { buildIds, frontmatterSlug } from './src/lib/slug.ts';
+import { checkTagSlugs, frontmatterTags } from './src/lib/tags.ts';
 import { callouts } from './src/remark/callouts.ts';
 import { fenceKind } from './src/remark/fence-kind.ts';
 import { stripFirstH1, stripTaskCheckboxes } from './src/remark/strip-h1.ts';
@@ -44,9 +45,11 @@ const noteFiles = markdownFiles(
   (file) => file.startsWith('模板/') || file === '首页.md',
 );
 buildIds(noteFiles);
-buildIds(markdownFiles('src/content/articles'));
+const articleFiles = markdownFiles('src/content/articles');
+buildIds(articleFiles);
 
 const NOTES = 'src/content/notes';
+const ARTICLES = 'src/content/articles';
 
 /** 读 frontmatter 里的简单标量（与 frontmatterSlug 的写法一致）。 */
 const frontmatterValue = (markdown, key) => {
@@ -66,8 +69,10 @@ const noteName = (file) => file.slice(file.lastIndexOf('/') + 1).replace(/\.md$/
 // 地图里勾了但文件不在、或新加了一篇却没列进地图，都在构建前带着文件名停下。
 const mapFiles = [];
 const topicNotes = [];
+const tagNames = [];
 for (const { file } of noteFiles) {
   const markdown = fs.readFileSync(path.join(root, NOTES, file), 'utf8');
+  tagNames.push(...frontmatterTags(markdown));
   if (frontmatterValue(markdown, 'type') === 'moc') {
     mapFiles.push({ file, markdown });
     continue;
@@ -98,6 +103,13 @@ if (missingInMap.length > 0 || missingFiles.length > 0) {
   }
   throw new Error(`领域地图与笔记不同步：\n- ${problems.join('\n- ')}`);
 }
+
+// 标签页的网址是 slug(标签)：两个不同的原始标签生成同一个 slug（`CAN FD` 与 `CAN-FD`）
+// 会互相覆盖，与地图检查一样在这里停下并点出两个名字。
+for (const { file } of articleFiles) {
+  tagNames.push(...frontmatterTags(fs.readFileSync(path.join(root, ARTICLES, file), 'utf8')));
+}
+checkTagSlugs(tagNames);
 
 // 全站索引在这里建一次：双链的解析、失效收集与反向链接都读同一份。
 const index = siteIndex();

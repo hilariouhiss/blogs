@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import { siteTags } from '../../lib/tag-data';
+import type { TagEntry } from '../../lib/tags';
+
+// 一个标签一页：网址是 slug(原始标签名)，标题与 h1 用原始写法（/tags/can-fd/ 的 h1 是 #CAN_FD）。
+// 空标签没有页面：标签只从已发布的内容聚合，草稿的标签不生成。
+export async function getStaticPaths() {
+  const tags = await siteTags();
+  return tags.map((tag) => ({ params: { tag: tag.slug }, props: { tag } }));
+}
+
+interface Props {
+  tag: TagEntry;
+}
+
+const { tag } = Astro.props;
+const noteCount = tag.notes.length;
+const articleCount = tag.articles.length;
+const desc =
+  articleCount === 0
+    ? `带标签「${tag.name}」的笔记 ${noteCount} 篇。`
+    : `带标签「${tag.name}」的笔记 ${noteCount} 篇、文章 ${articleCount} 篇。`;
+---
+
+<Base title={`#${tag.name}`} desc={desc} current="tags">
+  <div class="page" data-pagefind-ignore>
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="tag-h">#{tag.name}</h1>
+        <p>{noteCount} 篇笔记{articleCount > 0 && `，${articleCount} 篇文章`}</p>
+      </div>
+
+      <ul class="rows rows--notes">
+        {tag.notes.map((item) => (
+          <li class="note" data-id={item.id}>
+            <a class="rows__name" href={item.href}>{item.title}</a>
+            <span class="rows__value">{item.topic}</span>
+          </li>
+        ))}
+      </ul>
+
+      {articleCount > 0 && (
+        <>
+          <h2 class="tag-articles">文章</h2>
+          <ul class="rows rows--notes">
+            {tag.articles.map((item) => (
+              <li class="note" data-id={item.id}>
+                <a class="rows__name" href={item.href}>{item.title}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  </div>
+</Base>

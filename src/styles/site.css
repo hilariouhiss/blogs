@@ -449,3 +449,21 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .rows--notes > li { grid-template-columns: minmax(0, 1fr); }
   .rows--notes .rows__value { max-width: none; }
 }
+
+/* ---------------------------------------------------------------- 12. 标签页
+   索引页照原型排：一屏四列、每列 13 行（101 个标签正好两屏），篇数靠右；
+   1023px 及以下两列，手机一列。单个标签页沿用列表页的行。 */
+.tags-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--s-7); }
+.tags-grid + .tags-grid { margin-top: var(--s-8); }
+.rows--tags .rows__value { max-width: 30ch; white-space: nowrap; color: var(--muted); font-weight: 400; }
+
+.tag-articles { margin-top: var(--s-8); margin-bottom: var(--s-5); }
+
+@media (max-width: 1023px) {
+  .tags-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 639px) {
+  .tags-grid { grid-template-columns: minmax(0, 1fr); }
+  .tags-grid + .tags-grid { margin-top: var(--s-7); }
+}

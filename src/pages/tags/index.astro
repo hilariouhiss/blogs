@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import { siteTags } from '../../lib/tag-data';
+import { tagScreens } from '../../lib/tags';
+
+// 全部标签：次数降序，四列一屏，两屏（行数见 tags.ts 的 TAG_ROWS_PER_SCREEN）。
+// 标签只在已发布的笔记与文章里出现，草稿的标签不会走到这里。
+const base = import.meta.env.BASE_URL;
+const tags = await siteTags();
+const screens = tagScreens(tags);
+const desc = `非易失的 ${tags.length} 个标签，以及每个标签下有多少篇笔记。`;
+---
+
+<Base title="标签" desc={desc} current="tags">
+  <div class="page" data-pagefind-ignore>
+    <div class="wrap">
+      <div class="section-head">
+        <h1 id="tags-h">标签</h1>
+        <p>{tags.length} 个标签，按用到的次数排。点一个标签，看带它的笔记。</p>
+      </div>
+
+      {screens.map((screen) => (
+        <div class="tags-grid">
+          {screen.map((column) => (
+            <ul class="rows rows--tags">
+              {column.map((tag) => (
+                <li>
+                  <a class="rows__name" href={`${base}tags/${tag.slug}/`}>{tag.name}</a>
+                  <span class="rows__value">{tag.count} 篇</span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+</Base>
