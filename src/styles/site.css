@@ -422,3 +422,30 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .note-prose pre { padding: var(--s-3); }
   .note-prose pre.code--diagram { font-size: 12px; }
 }
+
+/* ---------------------------------------------------------------- 11. 列表页（笔记的筛选与分组）
+   筛选框 48px 高、520px 宽；行是「标题 + 前三个标签」；空组由脚本收起。 */
+.list-filter { display: grid; gap: var(--s-2); margin-bottom: var(--s-7); }
+.list-filter label { font-size: var(--t-small); font-weight: 500; color: var(--ink); }
+.list-filter input {
+  width: 100%; max-width: 520px; height: 48px; padding: 0 var(--s-4);
+  font: 400 16px/1 var(--font-text); color: var(--ink); background: #fff;
+  border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); border-radius: var(--r-sm);
+}
+.list-filter input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.list-filter__count { margin: 0; font-size: var(--t-small); color: var(--muted); }
+.list-filter__empty { font-size: 18px; line-height: 1.8; }
+
+.note-group + .note-group { margin-top: var(--s-8); }
+.note-group[hidden] { display: none; }
+.note-group h2 { margin-bottom: var(--s-5); }
+.rows--notes .rows__value {
+  max-width: 30ch; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--muted); font-weight: 400;
+}
+
+@media (max-width: 639px) {
+  .note-group + .note-group { margin-top: var(--s-7); }
+  .rows--notes > li { grid-template-columns: minmax(0, 1fr); }
+  .rows--notes .rows__value { max-width: none; }
+}
