@@ -23,7 +23,6 @@ tests/          单元测试与构建产物测试
 scripts/        构建前脚本（脱敏扫描、字体、发布清单）
 public/         静态资源（字体子集）
 docs/
-  prototype/    界面原型（页面与生成脚本入库，截图与本机组件库不入库）
   superpowers/  设计文档与实施计划
 openspec/       规格与任务
 ```

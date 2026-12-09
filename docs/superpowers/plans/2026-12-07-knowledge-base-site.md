@@ -1,5 +1,7 @@
 # 个人知识库网站 Implementation Plan
 
+> 注：界面原型已在 2026-12-09 的整理中删除，文中 docs/prototype 路径仅作历史记录。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把 `E:\blogs` 的空 Astro 项目做成一个纯静态的个人知识库网站：29 篇笔记可读、可搜、双链和反向链接可用，`git push` 后自动发布到 GitHub Pages。

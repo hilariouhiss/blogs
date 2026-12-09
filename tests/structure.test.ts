@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -13,11 +13,9 @@ describe('项目目录', () => {
     expect(existsSync(path.join(root, '.preview.log'))).toBe(false);
   });
 
-  it('界面原型在 docs/prototype 下', () => {
+  it('界面原型已删除', () => {
     expect(existsSync(path.join(root, '原型'))).toBe(false);
-    expect(existsSync(path.join(root, 'docs', 'prototype', 'index.html'))).toBe(true);
-    const tool = readFileSync(path.join(root, 'docs', 'prototype', 'tools', '_css.mjs'), 'utf8');
-    expect(tool).not.toContain('E:/blogs');
+    expect(existsSync(path.join(root, 'docs', 'prototype'))).toBe(false);
   });
 
   it('src/lib 按职责分目录，不再平铺', () => {
