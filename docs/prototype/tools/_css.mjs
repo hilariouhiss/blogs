@@ -2,7 +2,7 @@
 //   node tools/_css.mjs system.css .rows .field
 import fs from 'node:fs';
 const [file, ...want] = process.argv.slice(2);
-const css = fs.readFileSync(`E:/blogs/原型/assets/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = fs.readFileSync(new URL(`../assets/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const out = [];
 let sel = '', body = '', inBody = false, cur = '';
 const stack = [];

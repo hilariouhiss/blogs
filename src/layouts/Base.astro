@@ -1,8 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
 import '../styles/site.css';
-import { isDraft } from '../lib/slug';
-import { siteStats } from '../lib/site-stats';
+import { isDraft } from '../lib/content/slug';
+import { siteStats } from '../lib/site/site-stats';
 
 interface Props {
   /** 页面名，拼在「｜非易失」前面 */

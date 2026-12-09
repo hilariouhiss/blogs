@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { ARTICLE_PAGE_SIZE, articleRows, type ArticleRow } from '../../lib/articles';
+import { ARTICLE_PAGE_SIZE, articleRows, type ArticleRow } from '../../lib/content/articles';
 
 // 全部文章，每页 20 篇（设计文档 6.2），用 Astro 的 paginate()：
 // 第 1 页是 /articles/，之后是 /articles/2/、/articles/3/……

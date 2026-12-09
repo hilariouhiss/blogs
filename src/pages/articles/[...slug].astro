@@ -1,8 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Reading from '../../layouts/Reading.astro';
-import { articleReadingProps } from '../../lib/articles';
-import { isDraft } from '../../lib/slug';
+import { articleReadingProps } from '../../lib/content/articles';
+import { isDraft } from '../../lib/content/slug';
 
 // 正式构建不生成草稿文章；开发预览里照常渲染，带「草稿」标记（与笔记页一致）。
 // 现在文章集合是空的，getStaticPaths 返回空数组，这个路由不生成任何页面。

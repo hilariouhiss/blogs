@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
-import { contentSchema } from './lib/schema';
-import { buildIds, entryId, isDraft, slug } from './lib/slug';
+import { contentSchema } from './lib/content/schema';
+import { buildIds, entryId, isDraft, slug } from './lib/content/slug';
 
 // 标识与草稿判断的纯函数在这里再导出一次，页面统一从内容集合这边取用。
 export { buildIds, isDraft, slug };

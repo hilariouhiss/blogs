@@ -9,9 +9,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseMap } from './map';
-import { buildIds, entryId, frontmatterSlug, isDraft } from './slug';
-import { titleOf } from './title';
+import { parseMap } from '../content/map';
+import { buildIds, entryId, frontmatterSlug, isDraft } from '../content/slug';
+import { titleOf } from '../content/title';
 
 export interface SourceFile {
   /** 相对集合根目录的路径，正斜杠，例如 `嵌入式软件开发/RTOS/笔记.md`。 */

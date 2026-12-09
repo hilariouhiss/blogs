@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { siteTags } from '../../lib/tag-data';
-import type { TagEntry } from '../../lib/tags';
+import { siteTags } from '../../lib/content/tag-data';
+import type { TagEntry } from '../../lib/content/tags';
 
 // 一个标签一页：网址是 slug(原始标签名)，标题与 h1 用原始写法（/tags/can-fd/ 的 h1 是 #CAN_FD）。
 // 空标签没有页面：标签只从已发布的内容聚合，草稿的标签不生成。

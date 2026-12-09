@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { parseMap } from '../lib/map';
-import { noteRecords, noteSources, serializeNotesData } from '../lib/notes-data';
+import { parseMap } from '../lib/content/map';
+import { noteRecords, noteSources, serializeNotesData } from '../lib/content/notes-data';
 
 // 列表页筛选与首页示例窗口共用的数据：window.NOTES_DATA = { notes: [...] }。
 // 草稿不写进来；形状见 src/lib/notes-data.ts 的 NoteRecord。

@@ -2,7 +2,7 @@
 // 不依赖框架，也不请求搜索索引；每篇笔记的正文来自页面里同步加载的 /notes-data.js。
 // 没有脚本时所有行照常显示（行在 HTML 里，脚本只加 hidden）。
 
-import { match, tagFilter, type MatchNote } from '../lib/match';
+import { match, tagFilter, type MatchNote } from '../lib/search/match';
 
 interface NoteRecord extends MatchNote {
   id: string;

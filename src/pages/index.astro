@@ -3,15 +3,15 @@ import { getCollection } from 'astro:content';
 import SearchWindow, { type SearchRow } from '../components/SearchWindow.astro';
 import TopicDiagram from '../components/TopicDiagram.astro';
 import Base from '../layouts/Base.astro';
-import { parseMap } from '../lib/map';
-import { excerptAround, match } from '../lib/match';
-import { firstDiagramOf, firstSentence, summaryOf } from '../lib/note-preview';
-import { MAP_TOPIC, UNFILED_TOPIC, noteGroups, noteRecords, noteSources } from '../lib/notes-data';
-import { conceptLinkCount, siteStats } from '../lib/site-stats';
-import { siteTags } from '../lib/tag-data';
-import { siteIndex } from '../lib/site-index';
-import { isDraft } from '../lib/slug';
-import { titleOf } from '../lib/title';
+import { parseMap } from '../lib/content/map';
+import { excerptAround, match } from '../lib/search/match';
+import { firstDiagramOf, firstSentence, summaryOf } from '../lib/content/note-preview';
+import { MAP_TOPIC, UNFILED_TOPIC, noteGroups, noteRecords, noteSources } from '../lib/content/notes-data';
+import { conceptLinkCount, siteStats } from '../lib/site/site-stats';
+import { siteTags } from '../lib/content/tag-data';
+import { siteIndex } from '../lib/site/site-index';
+import { isDraft } from '../lib/content/slug';
+import { titleOf } from '../lib/content/title';
 
 // 首页的五个数字都在构建时算：27 篇、6 个主题（siteStats）、255 处双链（conceptLinkCount）、
 // 101 个标签（标签聚合）、0 处断链（site-index）。笔记增减时页面自己变。

@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Reading from '../src/layouts/Reading.astro';
-import { articleReadingProps } from '../src/lib/articles';
+import { articleReadingProps } from '../src/lib/content/articles';
 
 // 文章详情页没有内容时构建不出页面，这里用 Astro 的容器 API 渲染同一个 Reading，
 // 属性来自 articleReadingProps（文章路由正是把这份属性原样展开传给 Reading）。

@@ -1,9 +1,9 @@
 import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
-import { feedEntries, feedItems } from '../lib/articles';
-import { siteStats } from '../lib/site-stats';
-import { isDraft } from '../lib/slug';
+import { feedEntries, feedItems } from '../lib/content/articles';
+import { siteStats } from '../lib/site/site-stats';
+import { isDraft } from '../lib/content/slug';
 
 // 订阅源：已发布的笔记与文章混在一起，按 updated ?? created 取最近 20 条（设计文档 6.2）。
 // 条目链接是绝对网址：site（astro.config）+ base，草稿在任何情况下都不进。

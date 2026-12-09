@@ -14,7 +14,7 @@ import {
   truncate,
   truncateAtClause,
   type FeedEntry,
-} from '../src/lib/articles';
+} from '../src/lib/content/articles';
 
 describe('站内地址', () => {
   it('base 结尾有没有斜杠都得到同一条地址', () => {

@@ -8,6 +8,29 @@ GitHub Actions 在推送后自动发布到 GitHub Pages。
 - 文章：`src/content/articles/`（整理好、可以对外分享的完整内容）
 - 领域地图：`src/content/notes/嵌入式软件开发/嵌入式软件开发地图.md`
 
+## 目录结构
+
+```text
+src/            网站代码（Astro）
+  content/      笔记与文章的 Markdown
+  lib/          构建与页面共用的纯函数
+    content/    读 frontmatter、解析地图、聚合标签与文章
+    site/       全站索引、反向链接、站点统计与首页示意图
+    search/     列表筛选与搜索结果处理
+  remark/       双链、提示框等 remark 插件
+  styles/       全站样式
+tests/          单元测试与构建产物测试
+scripts/        构建前脚本（脱敏扫描、字体、发布清单）
+public/         静态资源（字体子集）
+docs/
+  prototype/    界面原型（页面与生成脚本入库，截图与本机组件库不入库）
+  superpowers/  设计文档与实施计划
+openspec/       规格与任务
+```
+
+本机产物（不入库）：`.audit/` 截图、`.sdd/` 与 `.superpowers/` 工作流状态、
+`.fonts-src/` 源字体、`dist/` 构建输出、`node_modules/`。
+
 ## 怎么写
 
 在 `src/content/notes/` 里新建一个 `.md` 文件，或在已有文件里改。可以用任何编辑器；

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { wikilinks } from '../src/remark/wikilinks';
-import { extractLinks } from '../src/lib/links';
 
 type AnyNode = { type: string; value?: string; url?: string; children?: AnyNode[] };
 
@@ -99,39 +98,5 @@ describe('wikilinks', () => {
       return '/notes/甲/';
     });
     expect(targets).toEqual(['子目录/甲.md']);
-  });
-});
-
-describe('extractLinks', () => {
-  const linksOf = (md: string, from: string): { from: string; to: string }[] => {
-    const tree = fromMarkdown(md);
-    wikilinks(resolve, () => {})(tree);
-    return extractLinks(tree, from);
-  };
-
-  it('收集指向笔记的链接，带上来源，重复出现都保留', () => {
-    expect(linksOf('见 [[甲]] 和 [[甲|又一处]] 与 [[乙]]', 'note-b')).toEqual([
-      { from: 'note-b', to: '甲' },
-      { from: 'note-b', to: '甲' },
-    ]);
-  });
-
-  it('普通外部链接与不是笔记的站内链接都不算', () => {
-    expect(
-      linksOf('[外站](https://example.com/notes/甲/) [列表](/notes/) [标签](/tags/甲/)', 'a'),
-    ).toEqual([]);
-  });
-
-  it('带 base 前缀、百分号编码和锚点的站内链接也归到笔记 id', () => {
-    expect(
-      linksOf('[甲](/blogs/notes/甲/) [乙](/blogs/notes/%E4%B9%99/#一节)', 'a'),
-    ).toEqual([
-      { from: 'a', to: '甲' },
-      { from: 'a', to: '乙' },
-    ]);
-  });
-
-  it('代码里的 [[…]] 不产生记录', () => {
-    expect(linksOf('`[[甲]]`\n\n```\n[[甲]]\n```', 'a')).toEqual([]);
   });
 });

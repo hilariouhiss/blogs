@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseMap, checkMap } from '../src/lib/map';
+import { parseMap, checkMap } from '../src/lib/content/map';
 
 const MAP_MD = `# 嵌入式软件开发地图
 

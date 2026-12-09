@@ -7,7 +7,7 @@ import {
   TAG_ROWS_PER_SCREEN,
   type TagEntry,
   type TagSource,
-} from '../src/lib/tags';
+} from '../src/lib/content/tags';
 
 // 标签页的数据与构建前检查都是纯函数：页面、astro.config 与这里读同一份。
 

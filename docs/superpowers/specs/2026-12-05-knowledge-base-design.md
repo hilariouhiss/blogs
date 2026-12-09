@@ -233,7 +233,7 @@ src/content/
 
 ### 6.4 阅读体验
 
-版式和配色以 `原型/` 里做好的页面为准（`原型/index.html` 起七个页面，都是可点的静态页）。原型用了一套现成的组件库（在 `原型/assets/`，连同它的示例页一起放着）；线上不带它，只照它的配色、字体、间距和版式写自己的 CSS，页面上的类名也不沿用原型里与组件库绑定的那些。
+版式和配色以 `docs/prototype/` 里做好的页面为准（`docs/prototype/index.html` 起七个页面，都是可点的静态页）。原型用了一套现成的组件库（在 `docs/prototype/assets/`，连同它的示例页一起放着）；线上不带它，只照它的配色、字体、间距和版式写自己的 CSS，页面上的类名也不沿用原型里与组件库绑定的那些。
 
 - **版式**：正文一栏，最大 720px，18px 字号、1.9 行高。标题字距收到 -0.01em（组件库给英文的 -0.03em 会把汉字挤在一起），标题折行时两行长短相近（`text-wrap: balance`）。
 - **目录**：宽屏时在正文右侧，随滚动停在屏幕上；1023px 及以下变成正文上方的一节，两列排。
@@ -259,7 +259,7 @@ src/content/
 
 - `README.md` 改写成本项目的说明：怎么写、怎么预览、怎么发布、哪些文件会公开、缺字时怎么重新生成字体。
 - `package.json` 的构建命令改成“脱敏扫描、字体检查、构建、生成搜索索引”，`predev` 跑字体检查；构建命令里字体检查写一次就够（不设 `prebuild`，否则它会在脱敏扫描之前跑、并把检查跑两遍）。加 `packageManager` 字段，固定 pnpm 版本，让线上构建和本机一致。
-- 新增 `scripts/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/fonts.mjs build`：下载源字体到 `.fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `原型/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
+- 新增 `scripts/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/fonts.mjs build`：下载源字体到 `.fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `docs/prototype/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
 - `.gitignore` 加上 `.obsidian/` 和 `.fonts-src/`。
 - 删掉起步模板的 `Welcome.astro` 和两个 svg 素材。`AGENTS.md` 保留。
 - `astro.config.mjs` 配置 `site`、`base`，并注册三个 Markdown 插件。`site` 从环境变量 `SITE_URL` 读，本地没有时用 `https://example.github.io/blogs` 这个占位；CI 里由仓库信息拼出来。
@@ -354,5 +354,5 @@ jobs:
 - 字体子集提交在 `public/fonts/`，构建前只做覆盖检查；新增的笔记里出现子集没有的字时构建会停下并列出这些字，要本机跑 `pnpm fonts:build` 重新生成（会下载两个源字体）。这是为了避免缺字悄悄发生。
 - 第一版只有浅色。深色模式要另一套配色和一轮对比度检查，留到以后。
 - 代码块没有“复制”按钮。截图和检查里最难看出来、用起来最少的东西，先不加。
-- `原型/` 里的七个页面是静态页，数据由脚本从笔记仓库算出来；施工时照它的样子写成 Astro 组件，不直接拷 HTML。
+- `docs/prototype/` 里的七个页面是静态页，数据由脚本从笔记仓库算出来；施工时照它的样子写成 Astro 组件，不直接拷 HTML。
 - github.io 在国内访问不稳定。

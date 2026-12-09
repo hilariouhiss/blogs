@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { contentSchema } from '../src/lib/schema';
-import { buildIds, frontmatterSlug, isDraft } from '../src/lib/slug';
+import { contentSchema } from '../src/lib/content/schema';
+import { buildIds, frontmatterSlug, isDraft } from '../src/lib/content/slug';
 
 describe('buildIds', () => {
   it('去掉路径和 .md，按 slug() 生成标识', () => {

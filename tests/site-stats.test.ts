@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { siteIndex } from '../src/lib/site-index';
-import { conceptLinkCount, siteStats } from '../src/lib/site-stats';
+import { siteIndex } from '../src/lib/site/site-index';
+import { conceptLinkCount, siteStats } from '../src/lib/site/site-stats';
 
 describe('siteStats', () => {
   it('只数有 domain 的公开笔记：地图、使用指南、草稿都不算', () => {

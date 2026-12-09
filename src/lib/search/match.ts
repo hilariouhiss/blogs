@@ -2,7 +2,7 @@
 // 列表页的筛选脚本与首页的示例窗口共用这一个函数；它不读文件、不碰构建，
 // 所以在浏览器里直接跑。查询为空时视为全部命中。
 
-import { slug } from './slug';
+import { slug } from '../content/slug';
 
 export interface MatchNote {
   /** 标题 */

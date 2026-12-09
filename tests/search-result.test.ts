@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeUrl, markText, topicOfUrl } from '../src/lib/search-result';
+import { decodeUrl, markText, topicOfUrl } from '../src/lib/search/search-result';
 
 // Pagefind 的 data.url 是百分号编码的，/notes-data.js 的 href 是原样的汉字。
 // 首页的窗口靠这个映射给每条结果标主题（曾经因为直接比较编码后的地址，主题全是空的）。

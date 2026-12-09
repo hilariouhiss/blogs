@@ -1,10 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { parseMap } from '../../lib/map';
-import { noteGroups, noteSources } from '../../lib/notes-data';
-import { isDraft, slug } from '../../lib/slug';
-import { siteStats } from '../../lib/site-stats';
+import { parseMap } from '../../lib/content/map';
+import { noteGroups, noteSources } from '../../lib/content/notes-data';
+import { isDraft, slug } from '../../lib/content/slug';
+import { siteStats } from '../../lib/site/site-stats';
 
 // 全部笔记，不分页：先「领域地图」，再按地图里主题的顺序分 domain 组，最后「未标领域」。
 // 组与行的顺序、篇数的口径都由 src/lib/notes-data.ts 决定（/notes-data.js 用的是同一份）。

@@ -4,7 +4,7 @@
 
 **Goal:** 把 `E:\blogs` 的空 Astro 项目做成一个纯静态的个人知识库网站：29 篇笔记可读、可搜、双链和反向链接可用，`git push` 后自动发布到 GitHub Pages。
 
-**Architecture:** Astro 内容集合读 `src/content/notes` 与 `src/content/articles`；三个 remark 小插件处理双链、提示框、去掉正文里重复的一级标题；页面是 Astro 组件，样式一个全局 CSS，配色和版式照 `原型/`。搜索用 Pagefind（构建后扫 `dist/`）；笔记列表的筛选在浏览器里就地过滤，数据由 `src/pages/notes-data.js.ts` 端点生成。字体是两个自托管子集，构建前只做覆盖检查。
+**Architecture:** Astro 内容集合读 `src/content/notes` 与 `src/content/articles`；三个 remark 小插件处理双链、提示框、去掉正文里重复的一级标题；页面是 Astro 组件，样式一个全局 CSS，配色和版式照 `docs/prototype/`。搜索用 Pagefind（构建后扫 `dist/`）；笔记列表的筛选在浏览器里就地过滤，数据由 `src/pages/notes-data.js.ts` 端点生成。字体是两个自托管子集，构建前只做覆盖检查。
 
 **Tech Stack:** Astro 7.4.14、pnpm 12、Pagefind、`@astrojs/rss`、Vitest（单测）、`subset-font` + `opentype.js`（只在本机重新生成字体时用）。
 
@@ -55,7 +55,7 @@ pnpm add -D vitest subset-font opentype.js mdast-util-from-markdown
 
 - [ ] **Step 2: 写 `package.json` 脚本与 `.gitignore`**
 
-`.gitignore` 追加：`fonts.tmp/`、`.fonts-src/`、`docs/.vitepress/`（没有就忽略这一行）、`原型/` 已有条目保留。
+`.gitignore` 追加：`fonts.tmp/`、`.fonts-src/`、`docs/.vitepress/`（没有就忽略这一行）、`docs/prototype/` 已有条目保留。
 
 - [ ] **Step 3: 验证骨架能构建**
 
@@ -73,7 +73,7 @@ git add -A && git commit -m "chore: 骨架、依赖与构建脚本"
 ### Task 2: 字体流水线
 
 **Files:**
-- Create: `scripts/fonts.mjs`、`src/fonts/strings.ts`（界面文字全文，字体覆盖检查的输入）、`public/fonts/fonts.css`、`public/fonts/*.woff2`（从 `原型/assets/fonts/` 复制）、`public/fonts/LICENCES.txt`
+- Create: `scripts/fonts.mjs`、`src/fonts/strings.ts`（界面文字全文，字体覆盖检查的输入）、`public/fonts/fonts.css`、`public/fonts/*.woff2`（从 `docs/prototype/assets/fonts/` 复制）、`public/fonts/LICENCES.txt`
 - Modify: `package.json`（`predev` 跑 `node scripts/fonts.mjs check`；字体检查在 `build` 里只出现一次，不设 `prebuild`）、`.gitignore`（加 `.obsidian/`）、`vitest.config.ts`（有测试之后去掉 `passWithNoTests`）
 - Test: `tests/fonts.test.ts`
 
@@ -114,12 +114,12 @@ Expected: FAIL，`scripts/fonts.mjs` 不存在或没有导出。
 
 - [ ] **Step 3: 实现 `scripts/fonts.mjs`**
 
-`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `src/fonts/strings.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `原型/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
+`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `src/fonts/strings.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `docs/prototype/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
 
 - [ ] **Step 4: 运行测试，确认通过**
 
 Run: `pnpm vitest run tests/fonts.test.ts`
-Expected: PASS（先把两个 woff2 从 `原型/assets/fonts/` 复制进 `public/fonts/`；现有内容下 `missingEverywhere` 正好是 ✅ 和 ❌）。
+Expected: PASS（先把两个 woff2 从 `docs/prototype/assets/fonts/` 复制进 `public/fonts/`；现有内容下 `missingEverywhere` 正好是 ✅ 和 ❌）。
 
 - [ ] **Step 5: 收尾两处**
 
@@ -319,7 +319,7 @@ expect(html('about/index.html')).toContain('© 2026 非易失');
 
 - [ ] **Step 3: 实现**
 
-`site.css` 照 `原型/site.css` 的 token 与版式（配色、间距、`.prose`、`.rows`、按钮形状）；`Base.astro` 里 `<link rel="stylesheet" href={`${import.meta.env.BASE_URL}fonts/fonts.css`}>` 与站内 CSS。先写一个临时的 `src/pages/about.astro` 占位（Task 12 换成真内容），让构建有页面可测。
+`site.css` 照 `docs/prototype/site.css` 的 token 与版式（配色、间距、`.prose`、`.rows`、按钮形状）；`Base.astro` 里 `<link rel="stylesheet" href={`${import.meta.env.BASE_URL}fonts/fonts.css`}>` 与站内 CSS。先写一个临时的 `src/pages/about.astro` 占位（Task 12 换成真内容），让构建有页面可测。
 
 - [ ] **Step 4: 运行，确认通过**
 
@@ -442,7 +442,7 @@ expect(html('tags/通信协议/index.html')).toContain('CAN');
 - Test: `tests/build/home.test.ts`
 
 **Interfaces:**
-- Produces: 首页五屏（照设计文档 6.2 与 `原型/index.html`）：hero（标题、说明、搜索框、`#search` 锚点）、领域地图（六主题 + SVG 示意图 + 地图笔记链接）、双链和标签（24 个标签 + 三个数字）、先读这 6 篇（地图顺序前 6 篇 + 预览卡片）、页脚。`search.ts` 懒加载 `${BASE_URL}pagefind/pagefind.js`；取不到时（`astro dev`）窗口显示“开发预览里没有搜索索引，`pnpm build && pnpm preview` 之后可用”。空输入时窗口显示 `PendSV` 的示例结果，用 `match()` + `NOTES_DATA` 在浏览器里算。
+- Produces: 首页五屏（照设计文档 6.2 与 `docs/prototype/index.html`）：hero（标题、说明、搜索框、`#search` 锚点）、领域地图（六主题 + SVG 示意图 + 地图笔记链接）、双链和标签（24 个标签 + 三个数字）、先读这 6 篇（地图顺序前 6 篇 + 预览卡片）、页脚。`search.ts` 懒加载 `${BASE_URL}pagefind/pagefind.js`；取不到时（`astro dev`）窗口显示“开发预览里没有搜索索引，`pnpm build && pnpm preview` 之后可用”。空输入时窗口显示 `PendSV` 的示例结果，用 `match()` + `NOTES_DATA` 在浏览器里算。
 - Consumes: `match`、`parseMap`、标签聚合。
 
 - [ ] **Step 1: 写失败的测试**

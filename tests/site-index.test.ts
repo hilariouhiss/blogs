@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { backlinksOf } from '../src/lib/backlinks';
-import { buildSiteIndex, isHiddenPath, scanWikiLinks, siteIndex } from '../src/lib/site-index';
+import { backlinksOf } from '../src/lib/site/backlinks';
+import { buildSiteIndex, isHiddenPath, scanWikiLinks, siteIndex } from '../src/lib/site/site-index';
 
 describe('scanWikiLinks', () => {
   it('收集双链的目标，别名和标题截掉，路径和 .md 去掉', () => {

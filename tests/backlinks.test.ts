@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { backlinksOf } from '../src/lib/backlinks';
+import { backlinksOf } from '../src/lib/site/backlinks';
 
 describe('backlinksOf', () => {
   const links = [

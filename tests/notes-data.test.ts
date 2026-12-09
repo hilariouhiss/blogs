@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ParsedMap } from '../src/lib/map';
-import type { NoteSource } from '../src/lib/notes-data';
+import type { ParsedMap } from '../src/lib/content/map';
+import type { NoteSource } from '../src/lib/content/notes-data';
 import {
   MAP_TOPIC,
   UNFILED_TOPIC,
@@ -8,7 +8,7 @@ import {
   noteRecords,
   plainText,
   serializeNotesData,
-} from '../src/lib/notes-data';
+} from '../src/lib/content/notes-data';
 
 // 地图里的主题名与笔记的 domain 可以不一样（现在地图写「MCU 原理」，笔记写「MCU 基础」），
 // 分组按地图出现顺序走，组的名字与锚点用 domain。

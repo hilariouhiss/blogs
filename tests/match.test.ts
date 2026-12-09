@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptAround, match, tagFilter } from '../src/lib/match';
+import { excerptAround, match, tagFilter } from '../src/lib/search/match';
 
 // 列表页与首页示例窗口共用这一个匹配函数：标题、标签、正文，大小写不敏感。
 const n = { t: 'FreeRTOS 任务切换', tags: ['RTOS'], text: 'PendSV 里完成切换' };

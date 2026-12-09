@@ -9,7 +9,7 @@
 // 不要在这里引 match.ts：列表页的筛选脚本引它，两个页面共用一个模块会让 Vite 把列表页的脚本
 // 拆成外部文件（tests/build/list.test.ts 断言它是内联的）。
 
-import { markText, topicOfUrl } from '../lib/search-result';
+import { markText, topicOfUrl } from '../lib/search/search-result';
 
 interface PagefindResult {
   data: () => Promise<{ url: string; excerpt: string; meta: Record<string, string> }>;

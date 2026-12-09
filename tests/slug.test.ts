@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { slug } from '../src/lib/slug';
+import { slug } from '../src/lib/content/slug';
 
 describe('slug', () => {
   it('空格和全角冒号都变成一个连字符', () => {

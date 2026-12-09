@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { titleOf } from '../src/lib/title';
+import { titleOf } from '../src/lib/content/title';
 
 describe('titleOf', () => {
   it('属性里的 title 优先于正文标题和文件名', () => {

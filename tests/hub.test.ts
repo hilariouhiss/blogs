@@ -6,7 +6,7 @@ import {
   HUB_SPOKES_SIX,
   compactSpoke,
   hubSpokes,
-} from '../src/lib/hub';
+} from '../src/lib/site/hub';
 
 // 首页地图示意图的分支位置：六个主题照原型，其他个数沿椭圆排，超过画框容量时构建停下。
 
