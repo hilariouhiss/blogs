@@ -52,6 +52,18 @@ pnpm new "FreeRTOS 任务通知" --type concept --domain RTOS --tags "RTOS,FreeR
 `--platform`、`--source-type`、`--open`、`--no-open`。参数模式只有 `--open` 才打开编辑器；
 向导在终端里创建后默认打开（先看 `$VISUAL`/`$EDITOR`，否则用 `code`）。
 
+### 移动或重命名
+
+```bash
+pnpm move "FreeRTOS 任务通知"              # 选主题或收件箱
+pnpm move "FreeRTOS 任务通知" --domain RTOS
+pnpm rename "旧文件名" "新标题"
+```
+
+移动会同步 frontmatter 的 `domain`、文件位置和领域地图（保留勾选状态）；
+重命名会同步文件名、标题、地图与全站双链，代码块和行内代码里的 `[[…]]` 不动。
+不带参数时列出笔记让你选。
+
 标题直接当文件名；重名、或标题里有 `[ ] # |` 时会停下报错。
 
 在 `src/content/notes/` 里新建一个 `.md` 文件，或在已有文件里改。可以用任何编辑器；

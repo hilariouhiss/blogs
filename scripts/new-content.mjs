@@ -64,7 +64,7 @@ export function parseTags(value) {
 const sanitizeValue = (value) => String(value).replace(/\s+/g, ' ').trim();
 
 /** 替换或插入一条 `key: value`；value 为空时不动模板。 */
-const setField = (text, key, value) => {
+export const setFrontmatterField = (text, key, value) => {
   if (value === undefined || value === null || String(value).trim() === '') return text;
   const line = `${key}: ${sanitizeValue(value)}`;
   const pattern = new RegExp(`^${key}:[^\\r\\n]*$`, 'm');
@@ -80,13 +80,13 @@ export function renderNoteTemplate(template, {
   title, date, domain, tags = [], status, source, platform, sourceType,
 }) {
   let text = String(template).replaceAll('{{title}}', title).replaceAll('{{date:YYYY-MM-DD}}', date);
-  if (domain) text = setField(text, 'domain', domain);
+  if (domain) text = setFrontmatterField(text, 'domain', domain);
   else text = text.replace(/^domain:[^\r\n]*\r?\n/m, '');
-  if (tags.length > 0) text = setField(text, 'tags', `[${tags.map((tag) => JSON.stringify(tag)).join(', ')}]`);
-  text = setField(text, 'status', status);
-  text = setField(text, 'source', source);
-  text = setField(text, 'platform', platform);
-  text = setField(text, 'source_type', sourceType);
+  if (tags.length > 0) text = setFrontmatterField(text, 'tags', `[${tags.map((tag) => JSON.stringify(tag)).join(', ')}]`);
+  text = setFrontmatterField(text, 'status', status);
+  text = setFrontmatterField(text, 'source', source);
+  text = setFrontmatterField(text, 'platform', platform);
+  text = setFrontmatterField(text, 'source_type', sourceType);
   return text;
 }
 
@@ -106,14 +106,14 @@ export function renderArticleTemplate({ title, date, tags = [] }) {
     '## 正文',
     '',
   ].join('\n');
-  if (tags.length > 0) text = setField(text, 'tags', `[${tags.map((tag) => JSON.stringify(tag)).join(', ')}]`);
+  if (tags.length > 0) text = setFrontmatterField(text, 'tags', `[${tags.map((tag) => JSON.stringify(tag)).join(', ')}]`);
   return text;
 }
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** 在领域地图的某个 `## 小节` 末尾插入 `- [ ] [[文件名]]`；已有同名条目就不重复。 */
-export function insertMapEntry(markdown, heading, name) {
+export function insertMapEntry(markdown, heading, name, { checked = false } = {}) {
   const lines = String(markdown).split('\n');
   const wanted = `## ${heading}`;
   const start = lines.findIndex((line) => line.replace(/\s+$/, '') === wanted);
@@ -128,7 +128,7 @@ export function insertMapEntry(markdown, heading, name) {
   const existing = new RegExp(`\\[\\[${escapeRegExp(name)}(?:[|#][^\\]]*)?\\]\\]`);
   if (section.some((line) => existing.test(line))) return markdown;
 
-  const entry = `- [ ] [[${name}]]`;
+  const entry = `- [${checked ? 'x' : ' '}] [[${name}]]`;
   let lastItem = -1;
   for (let index = 0; index < section.length; index += 1) {
     if (/^\s*-\s+\[[ xX]\]\s+\[\[/.test(section[index])) lastItem = index;
