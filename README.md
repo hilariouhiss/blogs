@@ -38,9 +38,19 @@ openspec/       规格与任务
 pnpm new
 ```
 
-按提示选笔记或文章、输入标题；笔记再选模板类型和主题。选主题时自动填 `domain`、
+按提示选笔记或文章、输入标题；笔记再选模板类型和主题，标签可留空。选主题时自动填 `domain`、
 放进对应文件夹，并把标题登记到领域地图；选「收件箱」则当草稿。文章生成带标题、
-摘要提示和正文骨架的文件。创建后只打印路径，内容自己填。
+摘要提示和正文骨架的文件。创建后只打印路径和提示，内容自己填。
+
+熟练后也可以一条命令创建：
+
+```bash
+pnpm new "FreeRTOS 任务通知" --type concept --domain RTOS --tags "RTOS,FreeRTOS" --open
+```
+
+常用选项：`--article`、`--type`、`--domain`、`--inbox`、`--tags`、`--status`、`--source`、
+`--platform`、`--source-type`、`--open`、`--no-open`。参数模式只有 `--open` 才打开编辑器；
+向导在终端里创建后默认打开（先看 `$VISUAL`/`$EDITOR`，否则用 `code`）。
 
 标题直接当文件名；重名、或标题里有 `[ ] # |` 时会停下报错。
 

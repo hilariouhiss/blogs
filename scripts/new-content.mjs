@@ -1,11 +1,13 @@
-// 新建笔记/文章向导：读 src/content/notes/模板/ 的四套模板，填好标题、日期与 domain，
+// 新建笔记/文章向导：读 src/content/notes/模板/ 的四套模板，填好标题、日期与可选属性，
 // 主题笔记自动放进主题文件夹并登记领域地图；收件箱当草稿；文章生成简单骨架。
 //
-// 用法：pnpm new（或 node scripts/new-content.mjs --help）
+// 用法：pnpm new（交互）或 pnpm new "标题" --type concept --domain RTOS（参数）。
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { parseMap } from '../src/lib/content/map.ts';
 import { frontmatterSlug, slug } from '../src/lib/content/slug.ts';
 
@@ -53,26 +55,44 @@ export function today(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-/** 填笔记模板：标题、日期、domain（草稿删掉 domain 行）。 */
-export function renderNoteTemplate(template, { title, date, domain }) {
-  let text = String(template).replaceAll('{{title}}', title).replaceAll('{{date:YYYY-MM-DD}}', date);
-  if (domain) {
-    if (/^domain:[^\r\n]*$/m.test(text)) {
-      text = text.replace(/^domain:[^\r\n]*$/m, `domain: ${domain}`);
-    } else if (/^type:[^\r\n]*$/m.test(text)) {
-      text = text.replace(/^type:[^\r\n]*$/m, (line) => `${line}\ndomain: ${domain}`);
-    } else {
-      text = text.replace(/^---(\r?\n)/, `---$1domain: ${domain}$1`);
-    }
-  } else {
-    text = text.replace(/^domain:[^\r\n]*\r?\n/m, '');
+/** 逗号分隔的标签（中英文逗号都认），去重、去空。 */
+export function parseTags(value) {
+  if (value === undefined || value === null) return [];
+  return [...new Set(String(value).split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))];
+}
+
+const sanitizeValue = (value) => String(value).replace(/\s+/g, ' ').trim();
+
+/** 替换或插入一条 `key: value`；value 为空时不动模板。 */
+const setField = (text, key, value) => {
+  if (value === undefined || value === null || String(value).trim() === '') return text;
+  const line = `${key}: ${sanitizeValue(value)}`;
+  const pattern = new RegExp(`^${key}:[^\\r\\n]*$`, 'm');
+  if (pattern.test(text)) return text.replace(pattern, line);
+  if (/^type:[^\r\n]*$/m.test(text)) {
+    return text.replace(/^type:[^\r\n]*$/m, (match) => `${match}\n${line}`);
   }
+  return text.replace(/^---(\r?\n)/, `---$1${line}$1`);
+};
+
+/** 填笔记模板：标题、日期、domain 与可选属性。 */
+export function renderNoteTemplate(template, {
+  title, date, domain, tags = [], status, source, platform, sourceType,
+}) {
+  let text = String(template).replaceAll('{{title}}', title).replaceAll('{{date:YYYY-MM-DD}}', date);
+  if (domain) text = setField(text, 'domain', domain);
+  else text = text.replace(/^domain:[^\r\n]*\r?\n/m, '');
+  if (tags.length > 0) text = setField(text, 'tags', `[${tags.map((tag) => JSON.stringify(tag)).join(', ')}]`);
+  text = setField(text, 'status', status);
+  text = setField(text, 'source', source);
+  text = setField(text, 'platform', platform);
+  text = setField(text, 'source_type', sourceType);
   return text;
 }
 
-/** 文章骨架：日期、标题、一句话摘要提示、正文占位。 */
-export function renderArticleTemplate({ title, date }) {
-  return [
+/** 文章骨架：日期、标题、标签、一句话摘要提示、正文占位。 */
+export function renderArticleTemplate({ title, date, tags = [] }) {
+  let text = [
     '---',
     `created: ${date}`,
     `updated: ${date}`,
@@ -86,6 +106,8 @@ export function renderArticleTemplate({ title, date }) {
     '## 正文',
     '',
   ].join('\n');
+  if (tags.length > 0) text = setField(text, 'tags', `[${tags.map((tag) => JSON.stringify(tag)).join(', ')}]`);
+  return text;
 }
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -198,7 +220,7 @@ const findSlugConflict = (root, kind, id) => {
   return conflicts;
 };
 
-/** 创建文件；返回 { file, mapUpdated }，file 是仓库内相对路径。 */
+/** 创建文件；返回 { file, mapUpdated, heading }。 */
 export function createContent({
   root = DEFAULT_ROOT,
   kind,
@@ -207,10 +229,14 @@ export function createContent({
   date = today(),
   domain = null,
   heading = null,
+  tags = [],
+  status,
+  source,
+  platform,
+  sourceType,
 }) {
   const name = safeFileName(title);
   const display = String(title).trim();
-
   const id = slug(name);
 
   if (kind === 'article') {
@@ -219,8 +245,8 @@ export function createContent({
     const conflict = findSlugConflict(root, 'article', id);
     if (conflict.length > 0) throw new Error(`网址冲突：${conflict[0]} 已经生成 articles/${id}/，请改标题或填 slug`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, renderArticleTemplate({ title: display, date }), 'utf8');
-    return { file: relativeTo(root, target), mapUpdated: false };
+    fs.writeFileSync(target, renderArticleTemplate({ title: display, date, tags }), 'utf8');
+    return { file: relativeTo(root, target), mapUpdated: false, heading: null };
   }
 
   if (kind !== 'note') throw new Error('kind 只能是 note 或 article');
@@ -234,8 +260,10 @@ export function createContent({
     const conflict = findSlugConflict(root, 'note', id);
     if (conflict.length > 0) throw new Error(`网址冲突：${conflict[0]} 已经生成 notes/${id}/，请改标题或填 slug`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, renderNoteTemplate(template, { title: display, date, domain: null }), 'utf8');
-    return { file: relativeTo(root, target), mapUpdated: false };
+    fs.writeFileSync(target, renderNoteTemplate(template, {
+      title: display, date, domain: null, tags, status, source, platform, sourceType,
+    }), 'utf8');
+    return { file: relativeTo(root, target), mapUpdated: false, heading: null };
   }
 
   const mapPath = path.join(root, MAP_FILE);
@@ -249,24 +277,115 @@ export function createContent({
   if (conflict.length > 0) throw new Error(`网址冲突：${conflict[0]} 已经生成 notes/${id}/，请改标题或填 slug`);
 
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, renderNoteTemplate(template, { title: display, date, domain }), 'utf8');
+  fs.writeFileSync(target, renderNoteTemplate(template, {
+    title: display, date, domain, tags, status, source, platform, sourceType,
+  }), 'utf8');
   const mapUpdated = nextMap !== mapText;
   if (mapUpdated) fs.writeFileSync(mapPath, nextMap, 'utf8');
-  return { file: relativeTo(root, target), mapUpdated };
+  return { file: relativeTo(root, target), mapUpdated, heading: mapHeading };
+}
+
+/** 解析命令行；返回 { mode: 'wizard'|'create'|'help', ... }。 */
+export function parseOptions(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      type: { type: 'string' },
+      domain: { type: 'string' },
+      tags: { type: 'string' },
+      status: { type: 'string' },
+      source: { type: 'string' },
+      platform: { type: 'string' },
+      'source-type': { type: 'string' },
+      article: { type: 'boolean' },
+      inbox: { type: 'boolean' },
+      open: { type: 'boolean' },
+      'no-open': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+
+  const title = positionals.join(' ').trim();
+  const tags = parseTags(values.tags);
+  const open = values.open ? true : values['no-open'] ? false : undefined;
+  if (values.open && values['no-open']) throw new Error('--open 与 --no-open 不能同时用');
+  if (values.help) return { mode: 'help', open };
+
+  const createFlags = ['type', 'domain', 'tags', 'status', 'source', 'platform', 'source-type'];
+  if (values.article) {
+    for (const key of ['type', 'domain', 'inbox', 'status', 'source', 'platform', 'source-type']) {
+      if (values[key] !== undefined) throw new Error(`文章不支持 --${key}`);
+    }
+    const hasTitle = title !== '' || tags.length > 0;
+    if (!hasTitle) return { mode: 'wizard', kind: 'article', open };
+    if (title === '') throw new Error('参数模式需要标题；不带参数则进入向导');
+    return { mode: 'create', kind: 'article', title, tags, open };
+  }
+
+  if (values.domain !== undefined && values.inbox) throw new Error('--domain 与 --inbox 只能选一个');
+  const hasCreateArgs = title !== '' || values.inbox || createFlags.some((key) => values[key] !== undefined);
+  if (!hasCreateArgs) return { mode: 'wizard', kind: 'note', open };
+  if (title === '') throw new Error('参数模式需要标题；不带参数则进入向导');
+  return {
+    mode: 'create', kind: 'note', title,
+    type: values.type ?? 'concept',
+    domain: values.domain ?? null,
+    inbox: Boolean(values.inbox) || values.domain === undefined,
+    tags, status: values.status, source: values.source, platform: values.platform,
+    sourceType: values['source-type'], open,
+  };
 }
 
 const USAGE = [
-  '用法：pnpm new',
+  '用法：',
+  '  pnpm new                                交互式创建',
+  '  pnpm new "标题" [选项]                   参数式创建',
+  '  pnpm new --help',
   '',
-  '交互式创建一篇笔记或文章：',
-  '  1. 选笔记或文章；',
-  '  2. 输入标题（标题直接作为文件名）；',
-  '  3. 笔记再选模板类型与主题；主题笔记自动填 domain、放进主题文件夹',
-  '     并登记领域地图，选收件箱则作为草稿；文章直接生成骨架。',
+  '选项：',
+  '  --article              创建文章（不能带类型/主题）',
+  '  --type <concept|source|project|troubleshoot>',
+  '  --domain <主题>        放进该主题并登记领域地图（否则进收件箱）',
+  '  --inbox                放进收件箱（草稿）',
+  '  --tags <a,b>           标签，逗号分隔',
+  '  --status <状态>        写 status',
+  '  --source <来源>        写 source',
+  '  --platform <平台>      写 platform',
+  '  --source-type <类型>   写 source_type',
+  '  --open                 创建后打开编辑器（参数模式）',
+  '  --no-open              不打开（向导默认打开）',
+  '  -h, --help             显示本帮助',
   '',
   '标题里不能有 [ ] # |（会破坏双链）；重名会直接报错。',
   '',
 ].join('\n');
+
+const openInEditor = (absolute) => {
+  const configured = (process.env.VISUAL || process.env.EDITOR || 'code').trim();
+  const [command, ...args] = configured.split(/\s+/);
+  if (!command) return false;
+  try {
+    const result = process.platform === 'win32'
+      ? spawnSync([command, ...args, `"${absolute}"`].join(' '), { stdio: 'inherit', shell: true })
+      : spawnSync(command, [...args, absolute], { stdio: 'inherit' });
+    return !result.error && result.status === 0;
+  } catch {
+    return false;
+  }
+};
+
+const openCreated = (root, file, output) => {
+  if (openInEditor(path.resolve(root, file))) output.write('已在编辑器中打开。\n');
+  else output.write(`没打开编辑器；手动打开：${file}\n`);
+};
+
+const report = (result, kind, output) => {
+  output.write(`\n已创建 ${result.file}\n`);
+  if (kind === 'note' && result.heading === null) output.write('这是草稿（收件箱/），不会发布。\n');
+  else if (result.mapUpdated) output.write(`已登记领域地图：${result.heading}\n`);
+  output.write('下一步：填充内容，然后 pnpm build。\n');
+};
 
 async function choose(rl, output, question, options, defaultIndex) {
   output.write(`\n${question}\n`);
@@ -293,45 +412,68 @@ async function askTitle(rl, output) {
   }
 }
 
-export async function runCli({ root = DEFAULT_ROOT, input = process.stdin, output = process.stdout } = {}) {
+async function askTags(rl) {
+  return parseTags(await rl.question('\n标签（逗号分隔，可留空）: '));
+}
+
+export async function runCli({
+  root = DEFAULT_ROOT, input = process.stdin, output = process.stdout, args = process.argv.slice(2),
+} = {}) {
+  const options = parseOptions(args);
+  if (options.mode === 'help') {
+    output.write(USAGE);
+    return null;
+  }
+
+  if (options.mode === 'create') {
+    const result = createContent({
+      root,
+      kind: options.kind,
+      type: options.type ?? 'concept',
+      title: options.title,
+      domain: options.kind === 'note' ? (options.inbox ? null : options.domain) : null,
+      tags: options.tags,
+      status: options.status,
+      source: options.source,
+      platform: options.platform,
+      sourceType: options.sourceType,
+    });
+    report(result, options.kind, output);
+    if (options.open === true) openCreated(root, result.file, output);
+    return result;
+  }
+
   const rl = readline.createInterface({ input, output });
   try {
-    const kind = await choose(rl, output, '新建什么？', [
+    const kind = options.kind === 'article' ? 'article' : await choose(rl, output, '新建什么？', [
       { label: '笔记', value: 'note' },
       { label: '文章', value: 'article' },
     ], 0);
     const title = await askTitle(rl, output);
 
     if (kind === 'article') {
-      const result = createContent({ root, kind: 'article', title });
-      output.write(`\n已创建 ${result.file}\n下一步：填充内容，然后 pnpm build。\n`);
+      const tags = await askTags(rl);
+      const result = createContent({ root, kind: 'article', title, tags });
+      report(result, 'article', output);
+      if (options.open === true || (options.open !== false && process.stdin.isTTY)) openCreated(root, result.file, output);
       return result;
     }
 
-    const type = await choose(
-      rl, output, '笔记类型：',
-      NOTE_TYPES.map((item) => ({ label: item.label, value: item.key })),
-      0,
-    );
+    const type = await choose(rl, output, '笔记类型：', NOTE_TYPES.map((item) => ({ label: item.label, value: item.key })), 0);
     const topics = topicChoices(root).map((choice) => ({
       label: choice.domain === choice.heading ? choice.domain : `${choice.domain}（地图：${choice.heading}）`,
       value: choice,
     }));
-    const placement = await choose(
-      rl, output, '放到哪个主题？',
-      [...topics, { label: '收件箱（草稿）', value: null }],
-      topics.length,
-    );
+    const placement = await choose(rl, output, '放到哪个主题？', [...topics, { label: '收件箱（草稿）', value: null }], topics.length);
+    const tags = await askTags(rl);
 
     const result = createContent({
-      root, kind: 'note', type, title,
+      root, kind: 'note', type, title, tags,
       domain: placement === null ? null : placement.domain,
       heading: placement === null ? null : placement.heading,
     });
-    output.write(`\n已创建 ${result.file}\n`);
-    if (placement === null) output.write('这是草稿（收件箱/），不会发布。\n');
-    else if (result.mapUpdated) output.write(`已登记领域地图：${placement.heading}\n`);
-    output.write('下一步：填充内容，然后 pnpm build。\n');
+    report(result, 'note', output);
+    if (options.open === true || (options.open !== false && process.stdin.isTTY)) openCreated(root, result.file, output);
     return result;
   } finally {
     rl.close();
@@ -339,11 +481,6 @@ export async function runCli({ root = DEFAULT_ROOT, input = process.stdin, outpu
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  if (args.includes('--help') || args.includes('-h')) {
-    process.stdout.write(USAGE);
-    return;
-  }
   await runCli();
 }
 
