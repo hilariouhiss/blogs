@@ -169,7 +169,7 @@ node scripts/build/list-publish.mjs    # 或 pnpm publish:list
   `draft: true` 的文件），加上 `src/content/articles/` 下的文章（去掉草稿）。
 - **不公开**：模板、首页草稿、收件箱里的草稿、标了 `draft: true` 的文件。
 
-当前是 29 篇公开（27 篇领域笔记 + 1 篇领域地图 + 1 篇《知识库使用指南》）、4 个模板不公开。
+当前是 35 篇公开（33 篇领域笔记 + 1 篇领域地图 + 1 篇《知识库使用指南》）、4 个模板不公开。
 发布前养成的习惯：先跑 `node scripts/build/list-publish.mjs` 和 `pnpm build`（第一步就是脱敏扫描），
 再 `git diff --stat` 看一眼这次改动涉及哪些文件，确认没有把草稿或不该公开的内容带上去。
 

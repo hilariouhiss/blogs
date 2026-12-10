@@ -35,7 +35,7 @@ describe('首页', () => {
     const p = page();
     expect(p).toContain('<title>非易失：嵌入式软件开发知识库</title>');
     expect(p).toContain('嵌入式软件开发知识库');
-    expect(p).toContain('27 篇笔记，6 个主题');
+    expect(p).toContain('33 篇笔记，7 个主题');
     expect(p).toContain('查看领域地图');
   });
 
@@ -60,7 +60,7 @@ describe('首页', () => {
     const p = page();
     expect(p).toContain('data-search-q');
     expect(p).toContain('PendSV');
-    expect(p).toContain('8 篇笔记匹配');
+    expect(p).toContain('9 篇笔记匹配');
     expect(p.match(/class="kb-row"/g)).toHaveLength(6);
     // 命中的词在标题里也加下划线（设计文档 6.3），片段里有 <mark>。
     expect(p).toContain('<span class="kb-row__t">FreeRTOS 任务切换：<mark>PendSV</mark> 与现场出入栈</span>');
@@ -69,14 +69,14 @@ describe('首页', () => {
     expect(p).toContain('<ul class="kb-window__list" data-search-list aria-live="polite" aria-label="匹配的笔记">');
     expect(p).toMatch(/class="kb-row" tabindex="-1"/);
     expect(p).toContain('role="region"');
-    expect(p).toContain('搜索结果：左边是 6 个主题');
+    expect(p).toContain('搜索结果：左边是 7 个主题');
     expect(p).not.toContain('搜索结果示意');
     expect(p.match(/class="kb-row__m">RTOS</g)).not.toBeNull();
   });
 
-  it('领域地图：六个主题按地图顺序、带篇数，画框里是与六个主题同名的示意图', () => {
+  it('领域地图：七个主题按地图顺序、带篇数，画框里是与七个主题同名的示意图', () => {
     const p = page();
-    const topics = ['MCU 基础', 'RTOS', '存储与升级', '通信协议', '工具链与调试', '硬件基础'];
+    const topics = ['MCU 基础', 'RTOS', '存储与升级', '通信协议', '工具链与调试', '硬件基础', 'AUTOSAR'];
     let last = p.indexOf('id="map"');
     for (const topic of topics) {
       const at = p.indexOf(`>${topic}</a>`, last);
@@ -88,12 +88,12 @@ describe('首页', () => {
     expect(p.match(/class="rows__value">\d+ 篇/g)).not.toBeNull();
 
     expect(p).toContain('<svg');
-    expect(p).toMatch(/role="img"[^>]*aria-label="嵌入式软件开发分 6 个主题/);
+    expect(p).toMatch(/role="img"[^>]*aria-label="嵌入式软件开发分 7 个主题/);
     // 桌面与手机各一张图，读屏文字相同；手机上换 330×300 的紧凑版，标签不再缩到 8px。
     expect(p.match(/class="map-svg map-svg--(?:wide|compact)"/g)).toHaveLength(2);
     expect(p).toContain('class="map-svg map-svg--wide" viewBox="0 0 560 400"');
     expect(p).toContain('class="map-svg map-svg--compact" viewBox="0 0 330 300"');
-    expect(p.match(/aria-label="嵌入式软件开发分 6 个主题/g)).toHaveLength(2);
+    expect(p.match(/aria-label="嵌入式软件开发分 7 个主题/g)).toHaveLength(2);
     // 读地图那篇笔记。
     expect(p).toContain('href="/blogs/notes/嵌入式软件开发地图/"');
     expect(p).toContain('读领域地图这篇笔记');
@@ -105,8 +105,8 @@ describe('首页', () => {
     expect(p).toContain('href="/blogs/tags/rtos/"');
     expect(p).toContain('href="/blogs/tags/通信协议/"');
 
-    expect(p).toContain('<p class="t-stat" data-count="101">101</p>');
-    expect(p).toContain('<p class="t-stat" data-count="255">255</p>');
+    expect(p).toContain('<p class="t-stat" data-count="128">128</p>');
+    expect(p).toContain('<p class="t-stat" data-count="303">303</p>');
     expect(p).toContain('<p class="t-stat" data-count="0">0</p>');
     expect(p).toContain('个标签');
     expect(p).toContain('处双链');
@@ -148,23 +148,23 @@ describe('首页', () => {
     expect(p).toContain('<main id="top" data-pagefind-ignore>');
   });
 
-  it('Pagefind 在构建之后生成索引：pagefind.js、29 篇笔记、没有别页', () => {
+  it('Pagefind 在构建之后生成索引：pagefind.js、35 篇笔记、没有别页', () => {
     expect(existsSync(path.join(dist, 'pagefind', 'pagefind.js'))).toBe(true);
 
     const entry = JSON.parse(
       readFileSync(path.join(dist, 'pagefind', 'pagefind-entry.json'), 'utf8'),
     ) as { languages: Record<string, { page_count: number }> };
-    expect(entry.languages['zh-cn'].page_count).toBe(29);
+    expect(entry.languages['zh-cn'].page_count).toBe(35);
 
     // 每个片段都是一个被索引的页面：解码后都是 /notes/<标识>/，没有首页、列表页、标签页、关于页。
     const fragments = readdirSync(path.join(dist, 'pagefind', 'fragment'));
-    expect(fragments).toHaveLength(29);
+    expect(fragments).toHaveLength(35);
     const urls = fragments.map((file) => {
       const raw = gunzipSync(readFileSync(path.join(dist, 'pagefind', 'fragment', file))).toString('utf8');
       const payload = raw.slice(raw.indexOf('{'));
       return decodeURI((JSON.parse(payload) as { url: string }).url);
     });
-    expect(new Set(urls).size).toBe(29);
+    expect(new Set(urls).size).toBe(35);
     for (const url of urls) {
       expect(url).toMatch(/^\/notes\/[^/]+\/$/);
       expect(url).not.toBe('/notes/');

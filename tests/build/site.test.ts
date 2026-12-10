@@ -50,8 +50,8 @@ const scanDir = (dir: string) => {
 };
 
 describe('整站', () => {
-  it('notes/ 下 29 个页面目录：27 篇领域笔记、领域地图与使用指南', () => {
-    expect(countHtml('notes/')).toBe(29);
+  it('notes/ 下 35 个页面目录：33 篇领域笔记、领域地图与使用指南', () => {
+    expect(countHtml('notes/')).toBe(35);
   });
 
   it('列表页有「未标领域」一组', () => {

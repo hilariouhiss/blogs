@@ -69,7 +69,7 @@ describe('关于页', () => {
 
   it('五段正文来自 src/content/about.md，三个数字仍是字面量', () => {
     const page = about();
-    expect(page).toContain('<p>非易失是一个嵌入式软件开发知识库，目前有 27 篇笔记和 1 篇领域地图，分在 6 个主题里。读者是写笔记的人自己和做嵌入式的同行。</p>');
+    expect(page).toContain('<p>非易失是一个嵌入式软件开发知识库，目前有 33 篇笔记和 1 篇领域地图，分在 7 个主题里。读者是写笔记的人自己和做嵌入式的同行。</p>');
     expect(page).toContain('<p>每篇笔记只讲一件事，标题写成一句完整的话，开头有一句话总结，并带上芯片、工具链和版本。</p>');
     expect(page).toContain('<p>笔记之间用双链连起来，找东西靠搜索、标签和领域地图。</p>');
     expect(page).toContain('<p>从笔记整理出来的完整文章放在“文章”一栏。</p>');
@@ -97,7 +97,7 @@ describe('关于页', () => {
   it('页脚那句话里的篇数与主题数是构建时算出来的', () => {
     const page = about();
     expect(page).toMatch(/<p class="footer__lede">\d+ 篇嵌入式笔记，\d+ 个主题。<\/p>/);
-    // 当前内容：27 篇领域笔记、6 个主题（地图与使用指南不计入）。
-    expect(page).toContain('<p class="footer__lede">27 篇嵌入式笔记，6 个主题。</p>');
+    // 当前内容：33 篇领域笔记、7 个主题（地图与使用指南不计入）。
+    expect(page).toContain('<p class="footer__lede">33 篇嵌入式笔记，7 个主题。</p>');
   });
 });

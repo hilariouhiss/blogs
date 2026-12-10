@@ -21,12 +21,12 @@ const html = (file: string) => read(file);
 describe('笔记列表页', () => {
   const page = () => html('notes/index.html');
 
-  it('先「领域地图」，再六个主题（锚点是 slug 后的 domain），最后「未标领域」', () => {
+  it('先「领域地图」，再七个主题（锚点是 slug 后的 domain），最后「未标领域」', () => {
     const p = page();
     expect(p).toContain('领域地图');
     expect(p).toContain('未标领域');
 
-    const anchors = ['领域地图', 'mcu-基础', 'rtos', '存储与升级', '通信协议', '工具链与调试', '硬件基础', '未标领域'].map(
+    const anchors = ['领域地图', 'mcu-基础', 'rtos', '存储与升级', '通信协议', '工具链与调试', '硬件基础', 'autosar', '未标领域'].map(
       (id) => p.indexOf(`id="${id}"`),
     );
     anchors.forEach((at, index) => expect(at, `第 ${index + 1} 组没有找到`).toBeGreaterThan(-1));
@@ -44,9 +44,9 @@ describe('笔记列表页', () => {
     expect(p).toContain('#FreeRTOS');
   });
 
-  it('29 行：27 篇领域笔记、地图与使用指南各一行', () => {
+  it('35 行：33 篇领域笔记、地图与使用指南各一行', () => {
     const p = page();
-    expect(p.match(/class="note" data-id="/g)).toHaveLength(29);
+    expect(p.match(/class="note" data-id="/g)).toHaveLength(35);
     expect(p).toContain('data-id="嵌入式软件开发地图"');
     expect(p).toContain('data-id="知识库使用指南"');
   });
@@ -56,7 +56,7 @@ describe('笔记列表页', () => {
     expect(p).toContain('<label for="filter-q">按标题、正文和标签筛选</label>');
     expect(p).toContain('<input id="filter-q" name="q" type="search"');
     expect(p).toContain('data-filter-count');
-    expect(p).toContain('<p class="list-filter__count" data-filter-count role="status">29 篇笔记</p>');
+    expect(p).toContain('<p class="list-filter__count" data-filter-count role="status">35 篇笔记</p>');
     expect(p).toContain(
       '<p class="list-filter__empty" data-filter-empty hidden>没有匹配的笔记。换个词，或者只写标识符的一部分。</p>',
     );
@@ -64,15 +64,15 @@ describe('笔记列表页', () => {
     expect(p).toContain('data-pagefind-ignore');
   });
 
-  it('说明句按领域笔记计数，与状态行的 29 行分开', () => {
+  it('说明句按领域笔记计数，与状态行的 35 行分开', () => {
     const p = page();
     expect(p).toContain(
-      '<p>27 篇领域笔记，分在 6 个主题里；另有领域地图与使用指南各一条。</p>',
+      '<p>33 篇领域笔记，分在 7 个主题里；另有领域地图与使用指南各一条。</p>',
     );
     expect(p).toContain(
-      'content="非易失的 27 篇领域笔记，分在 6 个主题里；另有领域地图与使用指南各一条。可以按标题、正文和标签筛选。"',
+      'content="非易失的 33 篇领域笔记，分在 7 个主题里；另有领域地图与使用指南各一条。可以按标题、正文和标签筛选。"',
     );
-    expect(p).toContain('data-filter-count role="status">29 篇笔记</p>');
+    expect(p).toContain('data-filter-count role="status">35 篇笔记</p>');
   });
 
   it('标题是「笔记｜非易失」，导航里只有「笔记」带 aria-current', () => {
@@ -100,9 +100,9 @@ describe('notes-data.js', () => {
     };
   };
 
-  it('有 29 篇笔记，形状是 { id, t, topic, tags, href, text }', () => {
+  it('有 35 篇笔记，形状是 { id, t, topic, tags, href, text }', () => {
     const { notes } = data();
-    expect(notes).toHaveLength(29);
+    expect(notes).toHaveLength(35);
     for (const note of notes) {
       expect(Object.keys(note).sort()).toEqual(['href', 'id', 't', 'tags', 'text', 'topic']);
       expect(note.href).toBe(`/blogs/notes/${note.id}/`);

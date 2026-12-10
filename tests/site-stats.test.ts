@@ -48,14 +48,14 @@ describe('conceptLinkCount', () => {
     expect(conceptLinkCount([], new Set(['甲']))).toBe(0);
   });
 
-  it('真实内容：27 篇领域笔记之间有 255 处双链（地图那篇的 27 条不计）', () => {
+  it('真实内容：33 篇领域笔记之间有 303 处双链（地图那篇的 33 条不计）', () => {
     const index = siteIndex();
     const concept = new Set(index.notes.map((note) => note.id));
     concept.delete('嵌入式软件开发地图');
     concept.delete('知识库使用指南');
 
-    expect(concept.size).toBe(27);
-    expect(index.links).toHaveLength(282); // 255 + 地图那篇的 27
-    expect(conceptLinkCount(index.links, concept)).toBe(255);
+    expect(concept.size).toBe(33);
+    expect(index.links).toHaveLength(336); // 303 + 地图那篇的 33
+    expect(conceptLinkCount(index.links, concept)).toBe(303);
   });
 });

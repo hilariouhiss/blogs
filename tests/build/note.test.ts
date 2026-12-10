@@ -22,7 +22,7 @@ describe('笔记页', () => {
   it('底部有「引用这篇的笔记」，句子里是构建时算出的链接数与来源数', () => {
     const p = page();
     expect(p).toContain('引用这篇的笔记');
-    expect(p).toMatch(/引用这篇的笔记[\s\S]*14 处链接来自 10 篇笔记/);
+    expect(p).toMatch(/引用这篇的笔记[\s\S]*16 处链接来自 11 篇笔记/);
   });
 
   it('二级标题带 Astro 生成的 id，目录指向它们', () => {
