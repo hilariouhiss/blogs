@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { scanText } from '../../scripts/scan-secrets.mjs';
+import { scanText } from '../../scripts/build/scan-secrets.mjs';
 
 // 这些断言看的是整站构建产物：先 `pnpm build`，再 `pnpm vitest run tests/build/site.test.ts`。
 const root = fileURLToPath(new URL('../../', import.meta.url));

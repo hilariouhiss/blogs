@@ -1,6 +1,7 @@
 # 个人知识库网站 Implementation Plan
 
 > 注：界面原型已在 2026-12-09 的整理中删除，文中 docs/prototype 路径仅作历史记录。
+> 注：本文记录当时的路径；后续整理把 src/lib 再分组、src/scripts 改名 src/client，当前结构以 README 为准。
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -10,7 +11,7 @@
 
 **Tech Stack:** Astro 7.4.14、pnpm 12、Pagefind、`@astrojs/rss`、Vitest（单测）、`subset-font` + `opentype.js`（只在本机重新生成字体时用）。
 
-**Spec:** `docs/superpowers/specs/2026-12-05-knowledge-base-design.md`
+**Spec:** `docs/specs/2026-12-05-knowledge-base-design.md`
 
 ## Global Constraints
 
@@ -75,19 +76,19 @@ git add -A && git commit -m "chore: 骨架、依赖与构建脚本"
 ### Task 2: 字体流水线
 
 **Files:**
-- Create: `scripts/fonts.mjs`、`src/fonts/strings.ts`（界面文字全文，字体覆盖检查的输入）、`public/fonts/fonts.css`、`public/fonts/*.woff2`（从 `docs/prototype/assets/fonts/` 复制）、`public/fonts/LICENCES.txt`
-- Modify: `package.json`（`predev` 跑 `node scripts/fonts.mjs check`；字体检查在 `build` 里只出现一次，不设 `prebuild`）、`.gitignore`（加 `.obsidian/`）、`vitest.config.ts`（有测试之后去掉 `passWithNoTests`）
+- Create: `scripts/build/fonts.mjs`、`scripts/build/ui-text.ts`（界面文字全文，字体覆盖检查的输入）、`public/fonts/fonts.css`、`public/fonts/*.woff2`（从 `docs/prototype/assets/fonts/` 复制）、`public/fonts/LICENCES.txt`
+- Modify: `package.json`（`predev` 跑 `node scripts/build/fonts.mjs check`；字体检查在 `build` 里只出现一次，不设 `prebuild`）、`.gitignore`（加 `.obsidian/`）、`vitest.config.ts`（有测试之后去掉 `passWithNoTests`）
 - Test: `tests/fonts.test.ts`
 
 **Interfaces:**
-- Produces: `checkCoverage({ fonts: { label: string; file: string }[], chars: Set<string> }) -> { missing: Record<string, string[]>; missingEverywhere: string[] }`（从 `scripts/fonts.mjs` 导出，供测试；`missingEverywhere` 是两个字体的字符表里都没有的字）；`collectChars(contentDirs, extraStrings) -> Set<string>`；CLI `node scripts/fonts.mjs check|build`。
+- Produces: `checkCoverage({ fonts: { label: string; file: string }[], chars: Set<string> }) -> { missing: Record<string, string[]>; missingEverywhere: string[] }`（从 `scripts/build/fonts.mjs` 导出，供测试；`missingEverywhere` 是两个字体的字符表里都没有的字）；`collectChars(contentDirs, extraStrings) -> Set<string>`；CLI `node scripts/build/fonts.mjs check|build`。
 
 - [ ] **Step 1: 写失败的测试**
 
 ```ts
 // tests/fonts.test.ts
 import { describe, it, expect } from 'vitest';
-import { checkCoverage, collectChars } from '../scripts/fonts.mjs';
+import { checkCoverage, collectChars } from '../scripts/build/fonts.mjs';
 import path from 'node:path';
 
 const FONTS = [
@@ -112,11 +113,11 @@ describe('checkCoverage', () => {
 - [ ] **Step 2: 运行测试，确认失败**
 
 Run: `pnpm vitest run tests/fonts.test.ts`
-Expected: FAIL，`scripts/fonts.mjs` 不存在或没有导出。
+Expected: FAIL，`scripts/build/fonts.mjs` 不存在或没有导出。
 
-- [ ] **Step 3: 实现 `scripts/fonts.mjs`**
+- [ ] **Step 3: 实现 `scripts/build/fonts.mjs`**
 
-`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `src/fonts/strings.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `docs/prototype/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
+`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `scripts/build/ui-text.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `docs/prototype/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
 
 - [ ] **Step 4: 运行测试，确认通过**
 
@@ -130,7 +131,7 @@ Expected: PASS（先把两个 woff2 从 `docs/prototype/assets/fonts/` 复制进
 - [ ] **Step 6: 提交**
 
 ```bash
-git add scripts/fonts.mjs public/fonts tests/fonts.test.ts .gitignore vitest.config.ts
+git add scripts/build/fonts.mjs public/fonts tests/fonts.test.ts .gitignore vitest.config.ts
 git commit -m "feat: 字体覆盖检查与子集生成"
 ```
 
@@ -372,7 +373,7 @@ expect(p).toContain('<title>FreeRTOS 任务切换：PendSV 与现场出入栈｜
 ### Task 9: 笔记列表、筛选与数据端点
 
 **Files:**
-- Create: `src/pages/notes/index.astro`、`src/pages/notes-data.js.ts`、`src/lib/match.ts`、`src/scripts/list-filter.ts`
+- Create: `src/pages/notes/index.astro`、`src/pages/notes-data.js.ts`、`src/lib/match.ts`、`src/client/list-filter.ts`
 - Test: `tests/match.test.ts`、`tests/build/list.test.ts`
 
 **Interfaces:**
@@ -439,7 +440,7 @@ expect(html('tags/通信协议/index.html')).toContain('CAN');
 ### Task 11: 首页
 
 **Files:**
-- Create: `src/pages/index.astro`、`src/components/SearchWindow.astro`、`src/components/TopicDiagram.astro`、`src/scripts/search.ts`
+- Create: `src/pages/index.astro`、`src/components/SearchWindow.astro`、`src/components/TopicDiagram.astro`、`src/client/search.ts`
 - Modify: `package.json`（`build` 加上 Pagefind）
 - Test: `tests/build/home.test.ts`
 
@@ -466,7 +467,7 @@ expect(p).toMatch(/S32K3 上电启动流程：从 SBAF 与 IVT 到 main[\s\S]*C 
 
 - [ ] **Step 3: 接上 Pagefind**
 
-`package.json` 的 `build` 改为 `node scripts/fonts.mjs check && astro build && pagefind --site dist`；`search.ts` 动态 `import(`${import.meta.env.BASE_URL}pagefind/pagefind.js`)`，用 `search(q)` 的结果渲染窗口（标题、片段、主题），失败时显示开发预览的说明。构建后 `dist/pagefind/pagefind.js` 必须存在。
+`package.json` 的 `build` 改为 `node scripts/build/fonts.mjs check && astro build && pagefind --site dist`；`search.ts` 动态 `import(`${import.meta.env.BASE_URL}pagefind/pagefind.js`)`，用 `search(q)` 的结果渲染窗口（标题、片段、主题），失败时显示开发预览的说明。构建后 `dist/pagefind/pagefind.js` 必须存在。
 
 - [ ] **Step 4: 实现**
 
@@ -516,11 +517,11 @@ expect(xml).not.toContain('草稿');
 ### Task 13: 脱敏扫描、发布清单、部署与 README
 
 **Files:**
-- Create: `scripts/scan-secrets.mjs`、`scripts/list-publish.mjs`、`.github/workflows/deploy.yml`、`README.md`（改写）
+- Create: `scripts/build/scan-secrets.mjs`、`scripts/build/list-publish.mjs`、`.github/workflows/deploy.yml`、`README.md`（改写）
 - Test: `tests/scan.test.ts`
 
 **Interfaces:**
-- Produces: `scanText(text) -> { line: number; rule: string }[]`（规则见设计文档 6.6）；`package.json` 的 `build` 最终为 `node scripts/scan-secrets.mjs && node scripts/fonts.mjs check && astro build && pagefind --site dist`；`node scripts/list-publish.mjs` 打印“将公开 / 不公开”两份清单；CI 在 push 到 `main` 时构建并发布；README 写清怎么写、预览、重新生成字体、哪些文件公开、发布前的确认。
+- Produces: `scanText(text) -> { line: number; rule: string }[]`（规则见设计文档 6.6）；`package.json` 的 `build` 最终为 `node scripts/build/scan-secrets.mjs && node scripts/build/fonts.mjs check && astro build && pagefind --site dist`；`node scripts/build/list-publish.mjs` 打印“将公开 / 不公开”两份清单；CI 在 push 到 `main` 时构建并发布；README 写清怎么写、预览、重新生成字体、哪些文件公开、发布前的确认。
 - Consumes: 全部。
 
 - [ ] **Step 1: 写失败的测试**
@@ -581,7 +582,7 @@ Expected: 版式与原型一致；没有横向滚动条；目录在窄屏移到�
 
 - [ ] **Step 4: 生成发布清单交所有者**
 
-Run: `node scripts/list-publish.mjs`
+Run: `node scripts/build/list-publish.mjs`
 Expected: 两份清单（29 篇公开 / 模板与收件箱不公开），连同脱敏扫描结果一起给所有者；得到明确同意前不创建仓库、不推送。
 
 - [ ] **Step 5: 提交**

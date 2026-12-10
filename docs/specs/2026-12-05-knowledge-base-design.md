@@ -1,6 +1,7 @@
 # 个人知识库网站：设计文档
 
 > 注：界面原型已在 2026-12-09 的整理中删除，文中 docs/prototype 路径仅作历史记录。
+> 注：本文记录当时的路径；后续整理把 src/lib 再分组、src/scripts 改名 src/client，当前结构以 README 为准。
 
 - 日期：2026-12-05
 - 状态：待所有者审批
@@ -261,11 +262,11 @@ src/content/
 
 - `README.md` 改写成本项目的说明：怎么写、怎么预览、怎么发布、哪些文件会公开、缺字时怎么重新生成字体。
 - `package.json` 的构建命令改成“脱敏扫描、字体检查、构建、生成搜索索引”，`predev` 跑字体检查；构建命令里字体检查写一次就够（不设 `prebuild`，否则它会在脱敏扫描之前跑、并把检查跑两遍）。加 `packageManager` 字段，固定 pnpm 版本，让线上构建和本机一致。
-- 新增 `scripts/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/fonts.mjs build`：下载源字体到 `.fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `docs/prototype/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
+- 新增 `scripts/build/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/build/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/build/fonts.mjs build`：下载源字体到 `.fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `docs/prototype/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
 - `.gitignore` 加上 `.obsidian/` 和 `.fonts-src/`。
 - 删掉起步模板的 `Welcome.astro` 和两个 svg 素材。`AGENTS.md` 保留。
 - `astro.config.mjs` 配置 `site`、`base`，并注册三个 Markdown 插件。`site` 从环境变量 `SITE_URL` 读，本地没有时用 `https://example.github.io/blogs` 这个占位；CI 里由仓库信息拼出来。
-- 新增 `scripts/scan-secrets.mjs`，构建前跑：见 6.6 的规则。命中就失败并列出文件和行。
+- 新增 `scripts/build/scan-secrets.mjs`，构建前跑：见 6.6 的规则。命中就失败并列出文件和行。
 - 新增 `.github/workflows/deploy.yml`，按 Astro 官方文档的写法：
 
 ```yaml
@@ -305,7 +306,7 @@ jobs:
 
 第一次上线是对外的动作，要等所有者明确同意：给所有者看两份清单——将要公开的文件（目前是 29 篇）和不会公开的文件——然后创建 GitHub 仓库、推送、在仓库设置里把 Pages 的来源设为 GitHub Actions。
 
-之后的每次 `git push` 都会公开那次的内容，所以扫描放在 CI 的每次构建里，不只做一次。`scripts/scan-secrets.mjs` 的规则，按“宁可放过十六进制地址，也不让一条真密钥漏掉”来定：
+之后的每次 `git push` 都会公开那次的内容，所以扫描放在 CI 的每次构建里，不只做一次。`scripts/build/scan-secrets.mjs` 的规则，按“宁可放过十六进制地址，也不让一条真密钥漏掉”来定：
 
 - 查密钥样式：`AKIA[0-9A-Z]{16}`、`-----BEGIN [A-Z ]*PRIVATE KEY-----`、`password\s*[:=]`、`passwd\s*[:=]`、`token\s*[:=]`、`secret\s*[:=]`、`Bearer [A-Za-z0-9._-]{20,}`、`ghp_[A-Za-z0-9]{36}`。
 - 查内网地址：`192\.168\.\d+\.\d+`、`10\.\d+\.\d+\.\d+`、`172\.(1[6-9]|2\d|3[01])\.\d+\.\d+`、`\.local\b`。

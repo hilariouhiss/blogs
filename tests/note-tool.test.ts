@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { findNote, moveNote, renameNote } from '../scripts/note-tool.mjs';
+import { findNote, moveNote, renameNote } from '../scripts/notes/note-tool.mjs';
 
 const roots: string[] = [];
 const makeRoot = (): string => {

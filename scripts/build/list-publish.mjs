@@ -2,13 +2,13 @@
 // 收件箱视为草稿），列出 src/content 下哪些文件会出现在公开网站上、哪些不会。
 // 不联网，也不改任何文件；第一次上线前连同脱敏扫描结果一起给所有者过目。
 //
-// 用法：node scripts/list-publish.mjs
+// 用法：node scripts/build/list-publish.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const root = path.resolve(here, '..', '..');
 
 const markdownFiles = (dir) => {
   let entries;

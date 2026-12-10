@@ -25,4 +25,27 @@ describe('项目目录', () => {
       expect(existsSync(path.join(lib, group))).toBe(true);
     }
   });
+
+  it('scripts 按构建与笔记工具分开', () => {
+    for (const file of [
+      'build/fonts.mjs',
+      'build/scan-secrets.mjs',
+      'build/list-publish.mjs',
+      'build/ui-text.ts',
+      'notes/new-content.mjs',
+      'notes/note-tool.mjs',
+    ]) {
+      expect(existsSync(path.join(root, 'scripts', file))).toBe(true);
+    }
+    expect(existsSync(path.join(root, 'scripts', 'fonts.mjs'))).toBe(false);
+    expect(existsSync(path.join(root, 'src', 'fonts'))).toBe(false);
+  });
+
+  it('浏览器脚本与历史文档各归其位', () => {
+    expect(existsSync(path.join(root, 'src', 'client', 'search.ts'))).toBe(true);
+    expect(existsSync(path.join(root, 'src', 'scripts'))).toBe(false);
+    expect(existsSync(path.join(root, 'docs', 'plans'))).toBe(true);
+    expect(existsSync(path.join(root, 'docs', 'specs'))).toBe(true);
+    expect(existsSync(path.join(root, 'docs', 'superpowers'))).toBe(false);
+  });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseAllowlist, run, scanFileHits, scanText } from '../scripts/scan-secrets.mjs';
+import { parseAllowlist, run, scanFileHits, scanText } from '../scripts/build/scan-secrets.mjs';
 
 // 规则按设计文档 6.6：十六进制常量与普通网址不算命中，真密钥样式与内网地址算。
 describe('scanText', () => {

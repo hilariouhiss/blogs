@@ -12,6 +12,7 @@ GitHub Actions 在推送后自动发布到 GitHub Pages。
 
 ```text
 src/            网站代码（Astro）
+  client/       浏览器端脚本（搜索、列表筛选、计数器）
   content/      笔记与文章的 Markdown
   lib/          构建与页面共用的纯函数
     content/    读 frontmatter、解析地图、聚合标签与文章
@@ -20,10 +21,13 @@ src/            网站代码（Astro）
   remark/       双链、提示框等 remark 插件
   styles/       全站样式
 tests/          单元测试与构建产物测试
-scripts/        构建前脚本（脱敏扫描、字体、发布清单）
+scripts/
+  build/        构建前检查与字体流水线（字体文案在 ui-text.ts）
+  notes/        新建、移动、重命名笔记
 public/         静态资源（字体子集）
 docs/
-  superpowers/  设计文档与实施计划
+  plans/        历史实施计划
+  specs/        历史设计文档
 openspec/       规格与任务
 ```
 
@@ -124,7 +128,7 @@ pnpm build && pnpm preview
 只包含全站用到的字符。`pnpm dev` 和 `pnpm build` 之前会自动检查：
 
 ```bash
-pnpm fonts        # 同 node scripts/fonts.mjs check
+pnpm fonts        # 同 node scripts/build/fonts.mjs check
 ```
 
 新写的正文出现两个字体的字符表里都没有的字时（`✅`、`❌` 除外），检查会列出这个字
@@ -137,7 +141,7 @@ pnpm fonts:build
 
 它会**联网**下载两个源字体到 `.fonts-src/`（不进 git），再子集化写回 `public/fonts/`。
 生成后把 `public/fonts/` 下的两个 `.woff2` 一起提交。源字体的固定网址与授权写在
-`scripts/fonts.mjs` 里。
+`scripts/build/fonts.mjs` 里。
 
 ## 发布
 
@@ -156,7 +160,7 @@ git push origin main
 ## 哪些文件会公开
 
 ```bash
-node scripts/list-publish.mjs    # 或 pnpm publish:list
+node scripts/build/list-publish.mjs    # 或 pnpm publish:list
 ```
 
 它按网站自己的规则打印两份清单：
@@ -166,7 +170,7 @@ node scripts/list-publish.mjs    # 或 pnpm publish:list
 - **不公开**：模板、首页草稿、收件箱里的草稿、标了 `draft: true` 的文件。
 
 当前是 29 篇公开（27 篇领域笔记 + 1 篇领域地图 + 1 篇《知识库使用指南》）、4 个模板不公开。
-发布前养成的习惯：先跑 `node scripts/list-publish.mjs` 和 `pnpm build`（第一步就是脱敏扫描），
+发布前养成的习惯：先跑 `node scripts/build/list-publish.mjs` 和 `pnpm build`（第一步就是脱敏扫描），
 再 `git diff --stat` 看一眼这次改动涉及哪些文件，确认没有把草稿或不该公开的内容带上去。
 
 ## 脱敏扫描
@@ -174,7 +178,7 @@ node scripts/list-publish.mjs    # 或 pnpm publish:list
 `pnpm build` 的第一步是：
 
 ```bash
-node scripts/scan-secrets.mjs
+node scripts/build/scan-secrets.mjs
 ```
 
 它扫描 `src/content/` 下所有 `.md`，按设计文档 6.6 的规则找密钥样式与内网地址：

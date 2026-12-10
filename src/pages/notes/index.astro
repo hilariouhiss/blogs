@@ -65,5 +65,5 @@ const desc = `非易失的 ${stats.notes} 篇领域笔记，分在 ${stats.topic
 
   <!-- 筛选要读每篇的正文；同步脚本先到，页面自己的模块脚本随后执行。 -->
   <script is:inline src={`${base}notes-data.js`}></script>
-  <script>import '../../scripts/list-filter';</script>
+  <script>import '../../client/list-filter';</script>
 </Base>

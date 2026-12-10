@@ -248,6 +248,6 @@ const desc = `${stats.notes} 篇嵌入式软件开发笔记，${stats.topics} �
 
   <!-- 同步脚本先给出 window.NOTES_DATA（搜索行与主题要对）；页面自己的模块脚本随后执行。 -->
   <script is:inline src={`${base}notes-data.js`}></script>
-  <script>import '../scripts/search';</script>
-  <script>import '../scripts/counter';</script>
+  <script>import '../client/search';</script>
+  <script>import '../client/counter';</script>
 </Base>

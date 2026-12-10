@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fontverter from 'fontverter';
 import opentype from 'opentype.js';
-import { advanceOrThrow, checkCoverage, collectChars, licenceLines } from '../scripts/fonts.mjs';
+import { advanceOrThrow, checkCoverage, collectChars, licenceLines } from '../scripts/build/fonts.mjs';
 
 const FONTS = [
   { label: 'wenkai', file: 'public/fonts/lxgw-wenkai-screen-subset.woff2' },

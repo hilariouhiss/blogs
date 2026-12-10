@@ -8,8 +8,8 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { parseMap } from '../src/lib/content/map.ts';
-import { frontmatterSlug, slug } from '../src/lib/content/slug.ts';
+import { parseMap } from '../../src/lib/content/map.ts';
+import { frontmatterSlug, slug } from '../../src/lib/content/slug.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(here, '..');

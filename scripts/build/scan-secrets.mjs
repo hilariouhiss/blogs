@@ -4,13 +4,13 @@
 //
 // 不查十六进制常量（0xE000ED04 这类寄存器地址是笔记的正文），也不查普通网址。
 //
-// 用法：node scripts/scan-secrets.mjs
+// 用法：node scripts/build/scan-secrets.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const root = path.resolve(here, '..', '..');
 
 // 规则写成正则本身；规则名就是正则的源码，构建日志里能直接看出查的是什么。
 export const RULES = [

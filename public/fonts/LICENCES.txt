@@ -1,5 +1,5 @@
 Fonts of 非易失 (this site). Both are licensed under the SIL Open Font License, Version 1.1,
-and each is a subset holding only the characters this site shows (built by scripts/fonts.mjs).
+and each is a subset holding only the characters this site shows (built by scripts/build/fonts.mjs).
 The licence permits subsetting and web embedding; its full text is at
 https://openfontlicense.org/open-font-license-official-text/
 

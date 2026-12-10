@@ -1,14 +1,14 @@
 // 字体流水线：检查字符覆盖（check）与重新生成子集（build）。
 //
-//   字符集合 = src/content/**/*.md + src/fonts/strings.ts 的界面文字 + 制表线白名单
+//   字符集合 = src/content/**/*.md + scripts/build/ui-text.ts 的界面文字 + 制表线白名单
 //   检查读 public/fonts/ 里两个 woff2 的 cmap：单个字体缺的字只打印（它会落到另一个
 //   网页字体或系统字体上）；两个字体的字符表里都没有的字也打印，其中只有 emoji
 //   白名单（✅❌）允许，其余让构建停下。
 //   发现缺字时，所有者在本机跑 pnpm fonts:build 重新生成子集（源字体下载到 .fonts-src/，
 //   不进 git）。
 //
-// 用法：node scripts/fonts.mjs check
-//       node scripts/fonts.mjs build
+// 用法：node scripts/build/fonts.mjs check
+//       node scripts/build/fonts.mjs build
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..');
+const root = path.resolve(here, '..', '..');
 
 // 代码块里画树和表用的字符，即使内容目录还没有笔记也要保留。
 export const BOX_DRAWING = '─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►';
@@ -209,7 +209,7 @@ export function checkCoverage({ fonts, chars }) {
 // ---------------------------------------------------------------- CLI
 
 const loadInterfaceText = async () => {
-  const file = path.join(root, 'src/fonts/strings.ts');
+  const file = path.join(here, 'ui-text.ts');
   const module = await import(pathToFileURL(file).href);
   if (typeof module.UI_TEXT !== 'string') throw new Error(`${file} 没有导出字符串 UI_TEXT`);
   return module.UI_TEXT;
@@ -389,7 +389,7 @@ const build = async () => {
     path.join(outDir, 'LICENCES.txt'),
     [
       'Fonts of 非易失 (this site). Both are licensed under the SIL Open Font License, Version 1.1,',
-      'and each is a subset holding only the characters this site shows (built by scripts/fonts.mjs).',
+      'and each is a subset holding only the characters this site shows (built by scripts/build/fonts.mjs).',
       'The licence permits subsetting and web embedding; its full text is at',
       'https://openfontlicense.org/open-font-license-official-text/',
       '',
@@ -410,7 +410,7 @@ const main = async argv => {
   const [command] = argv;
   if (command === 'check') return check();
   if (command === 'build') return build();
-  console.error('用法：node scripts/fonts.mjs check|build');
+  console.error('用法：node scripts/build/fonts.mjs check|build');
   process.exitCode = 2;
 };
 

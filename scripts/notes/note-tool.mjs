@@ -11,7 +11,7 @@ import {
   DOMAIN_DIR, INBOX_DIR, MAP_FILE, NOTES_DIR,
   insertMapEntry, safeFileName, setFrontmatterField, topicChoices,
 } from './new-content.mjs';
-import { frontmatterSlug, slug } from '../src/lib/content/slug.ts';
+import { frontmatterSlug, slug } from '../../src/lib/content/slug.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(here, '..');

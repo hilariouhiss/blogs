@@ -13,7 +13,7 @@ import {
   safeFileName,
   today,
   topicChoices,
-} from '../scripts/new-content.mjs';
+} from '../scripts/notes/new-content.mjs';
 
 const roots: string[] = [];
 const makeRoot = (): string => {

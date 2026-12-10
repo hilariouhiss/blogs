@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { classify } from '../scripts/list-publish.mjs';
+import { classify } from '../scripts/build/list-publish.mjs';
 
 const roots: string[] = [];
 

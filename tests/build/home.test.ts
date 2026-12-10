@@ -176,7 +176,7 @@ describe('首页', () => {
       scripts: Record<string, string>;
     };
     expect(pkg.scripts.build).toBe(
-      'node scripts/scan-secrets.mjs && node scripts/fonts.mjs check && astro build && pagefind --site dist',
+      'node scripts/build/scan-secrets.mjs && node scripts/build/fonts.mjs check && astro build && pagefind --site dist',
     );
   });
 });
