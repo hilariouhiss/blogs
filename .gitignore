@@ -28,11 +28,9 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# 字体流水线：下载的源字体与中间产物，留在本机（子集 woff2 在 public/fonts/，进仓库）
-.fonts-src/
-fonts.tmp/
+# 本机产物（审计截图、字体源文件）统一放在 .local/，不进仓库；工作流状态在 .sdd/
+.local/
 
-# 本地审计与截图（控制器用）
-.audit/
+# 本地日志与检查器状态
 .preview.log
 .taste-skill/

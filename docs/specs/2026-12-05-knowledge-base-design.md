@@ -242,7 +242,7 @@ src/content/
 - **目录**：宽屏时在正文右侧，随滚动停在屏幕上；1023px 及以下变成正文上方的一节，两列排。
 - **配色**：浅色。底 `#eef0f3`（纸灰）、正文 `#0b0c0e`、次要文字 `#5d6470`；钴蓝 `#1f2de6` 只给动作和强调（按钮、链接的下划线、双链）；页脚是反过来的深色。第一版不做深色模式：组件库的深色是另一套配色，要重新量对比度和截图，先不做，等有人提。
 - **字体**：中文用霞鹜文楷屏幕阅读版（LXGW WenKai Screen），代码用 Maple Mono CN，两个都自托管，不连任何字体服务。两个都是 SIL OFL 1.1，可以子集化和网页嵌入。
-  - **子集**：两个 woff2 放进 `public/fonts/` 并提交到 git（一共 0.69 MB），`astro dev` 打开就有字体，不依赖任何下载。构建和 `astro dev` 之前各跑一次 `pnpm fonts` 的检查模式：读出两个字体的字符表，和“全站内容 + 界面文字 + 制表线”的字符集合比对，缺的字逐个列出：落在另一个网页字体或系统字体上的不算错；两个字体的字符表里都没有的字，只有 emoji（✅❌）是允许的，其余停下构建。出现缺字时，所有者本机跑 `pnpm fonts:build` 重新生成——它按固定网址下载两个源字体（霞鹜文楷的 v1.530 发布包、Maple Mono CN 的 npm 包）到 `.fonts-src/`（不进 git），再子集化写回 `public/fonts/`。CI 只跑检查，不下载源字体。
+  - **子集**：两个 woff2 放进 `public/fonts/` 并提交到 git（一共 0.69 MB），`astro dev` 打开就有字体，不依赖任何下载。构建和 `astro dev` 之前各跑一次 `pnpm fonts` 的检查模式：读出两个字体的字符表，和“全站内容 + 界面文字 + 制表线”的字符集合比对，缺的字逐个列出：落在另一个网页字体或系统字体上的不算错；两个字体的字符表里都没有的字，只有 emoji（✅❌）是允许的，其余停下构建。出现缺字时，所有者本机跑 `pnpm fonts:build` 重新生成——它按固定网址下载两个源字体（霞鹜文楷的 v1.530 发布包、Maple Mono CN 的 npm 包）到 `.local/fonts-src/`（不进 git），再子集化写回 `public/fonts/`。CI 只跑检查，不下载源字体。
   - **为什么代码字体要带汉字**：Maple Mono 一格 0.6em，它的 CN 版本汉字正好 1.2em，两个格子。笔记里五十多处用 `─│┌┐└┘←→` 画的图和表，只有汉字占满两格才对得齐；装字体时要把汉字和制表线放进同一个文件（不能只取 Fontsource 的拉丁片，它的 `unicode-range` 不含制表线，会掉到系统字体上）。
 - **代码块**：Maple Mono 13px。C、汇编、shell 用 Astro 自带的 shiki 高亮，浅色配色（`github-light`）。没标语言的块里，凡是出现 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►` 之一的，按字符画处理：行高 1.15、不折行，折了或撑开图就散了。其余不标语言的块（没标出来的汇编、链接脚本片段）按代码处理：行高 1.6、不折行。所有代码块横向放不下时整块横向滚动。
 - **表格**：只有横线，表头不折行。
@@ -262,8 +262,8 @@ src/content/
 
 - `README.md` 改写成本项目的说明：怎么写、怎么预览、怎么发布、哪些文件会公开、缺字时怎么重新生成字体。
 - `package.json` 的构建命令改成“脱敏扫描、字体检查、构建、生成搜索索引”，`predev` 跑字体检查；构建命令里字体检查写一次就够（不设 `prebuild`，否则它会在脱敏扫描之前跑、并把检查跑两遍）。加 `packageManager` 字段，固定 pnpm 版本，让线上构建和本机一致。
-- 新增 `scripts/build/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/build/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/build/fonts.mjs build`：下载源字体到 `.fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `docs/prototype/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
-- `.gitignore` 加上 `.obsidian/` 和 `.fonts-src/`。
+- 新增 `scripts/build/fonts.mjs`，两个模式：`pnpm fonts`（即 `node scripts/build/fonts.mjs check`，构建和开发前跑：比对字体的字符表和全站的字符集合，缺字就列出并失败）和 `pnpm fonts:build`（即 `node scripts/build/fonts.mjs build`：下载源字体到 `.local/fonts-src/`，子集化，写回 `public/fonts/`）。原型的 `docs/prototype/tools/subset-fonts.mjs` 是子集化和字宽的写法参照，两个源字体的固定网址和授权也写在那里面。
+- `.gitignore` 加上 `.obsidian/` 和 `.local/fonts-src/`。
 - 删掉起步模板的 `Welcome.astro` 和两个 svg 素材。`AGENTS.md` 保留。
 - `astro.config.mjs` 配置 `site`、`base`，并注册三个 Markdown 插件。`site` 从环境变量 `SITE_URL` 读，本地没有时用 `https://example.github.io/blogs` 这个占位；CI 里由仓库信息拼出来。
 - 新增 `scripts/build/scan-secrets.mjs`，构建前跑：见 6.6 的规则。命中就失败并列出文件和行。

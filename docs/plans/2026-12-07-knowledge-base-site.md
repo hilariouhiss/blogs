@@ -58,7 +58,7 @@ pnpm add -D vitest subset-font opentype.js mdast-util-from-markdown
 
 - [ ] **Step 2: 写 `package.json` 脚本与 `.gitignore`**
 
-`.gitignore` 追加：`fonts.tmp/`、`.fonts-src/`、`docs/.vitepress/`（没有就忽略这一行）、`docs/prototype/` 已有条目保留。
+`.gitignore` 追加：`fonts.tmp/`、`.local/fonts-src/`、`docs/.vitepress/`（没有就忽略这一行）、`docs/prototype/` 已有条目保留。
 
 - [ ] **Step 3: 验证骨架能构建**
 
@@ -117,7 +117,7 @@ Expected: FAIL，`scripts/build/fonts.mjs` 不存在或没有导出。
 
 - [ ] **Step 3: 实现 `scripts/build/fonts.mjs`**
 
-`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `scripts/build/ui-text.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `docs/prototype/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
+`check`：用 `fontverter` + `opentype.js` 读两个 woff2 的 cmap，与 `collectChars` 比对。单个字体缺的字只打印（`WenKai 缺：…` / `Maple 缺：…`，它们各自落到另一个网页字体或系统字体上）；两个字体的字符表里都没有的字也打印（`两边都没有：…`），只有这类字里出现 emoji 白名单（✅❌）以外的，才 `process.exit(1)`。字符集合 = `src/content/**/*.md` 的全部字符 + `scripts/build/ui-text.ts` 导出的界面文字 + 制表线白名单 `─│┌┐└┘├┤┬┴┼╔╗╚╝═║←→↑↓▼►`。`build`：下载 `https://github.com/lxgw/LxgwWenKai-Screen/releases/download/v1.530/LXGWWenKaiScreen.ttf` 和 `npm pack @fontpkg/maple-mono-cn@7.0.0`（解包取 `package/MapleMono-CN-Regular.ttf`）到 `.local/fonts-src/`，用 `subset-font` 生成两个 woff2 写回 `public/fonts/`，再写 `LICENCES.txt`。子集化写法照 `docs/prototype/tools/subset-fonts.mjs`（含汉字 1.2em 的断言：Maple 的 `中` 字宽 ÷ `0` 字宽 = 2）。
 
 - [ ] **Step 4: 运行测试，确认通过**
 

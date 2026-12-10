@@ -31,8 +31,8 @@ docs/
 openspec/       规格与任务
 ```
 
-本机产物（不入库）：`.audit/` 截图、`.sdd/` 与 `.superpowers/` 工作流状态、
-`.fonts-src/` 源字体、`dist/` 构建输出、`node_modules/`。
+本机产物（不入库）：`.local/`（审计截图、字体源文件）、`.sdd/` 工作流状态
+（旧工作流归档在 `.sdd/archive/`）、`dist/` 构建输出、`node_modules/`。
 
 ## 怎么写
 
@@ -139,7 +139,7 @@ pnpm fonts        # 同 node scripts/build/fonts.mjs check
 pnpm fonts:build
 ```
 
-它会**联网**下载两个源字体到 `.fonts-src/`（不进 git），再子集化写回 `public/fonts/`。
+它会**联网**下载两个源字体到 `.local/fonts-src/`（不进 git），再子集化写回 `public/fonts/`。
 生成后把 `public/fonts/` 下的两个 `.woff2` 一起提交。源字体的固定网址与授权写在
 `scripts/build/fonts.mjs` 里。
 

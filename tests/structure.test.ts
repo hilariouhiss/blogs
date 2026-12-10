@@ -11,6 +11,9 @@ describe('项目目录', () => {
     expect(existsSync(path.join(root, '%SystemDrive%'))).toBe(false);
     expect(existsSync(path.join(root, '.taste-skill'))).toBe(false);
     expect(existsSync(path.join(root, '.preview.log'))).toBe(false);
+    for (const name of ['.audit', '.fonts-src', '.superpowers']) {
+      expect(existsSync(path.join(root, name))).toBe(false);
+    }
   });
 
   it('界面原型已删除', () => {

@@ -4,7 +4,7 @@
 //   检查读 public/fonts/ 里两个 woff2 的 cmap：单个字体缺的字只打印（它会落到另一个
 //   网页字体或系统字体上）；两个字体的字符表里都没有的字也打印，其中只有 emoji
 //   白名单（✅❌）允许，其余让构建停下。
-//   发现缺字时，所有者在本机跑 pnpm fonts:build 重新生成子集（源字体下载到 .fonts-src/，
+//   发现缺字时，所有者在本机跑 pnpm fonts:build 重新生成子集（源字体下载到 .local/fonts-src/，
 //   不进 git）。
 //
 // 用法：node scripts/build/fonts.mjs check
@@ -325,7 +325,7 @@ const build = async () => {
   const { default: fontverter } = await import('fontverter');
   const { default: opentype } = await import('opentype.js');
 
-  const sourceDir = path.join(root, '.fonts-src');
+  const sourceDir = path.join(root, '.local/fonts-src');
   const outDir = path.join(root, 'public/fonts');
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.mkdirSync(outDir, { recursive: true });
