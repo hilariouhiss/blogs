@@ -55,7 +55,8 @@ const nav = [
     <meta property="og:title" content={ogTitle ?? pageTitle} />
     <meta property="og:description" content={ogDesc ?? desc} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#eef0f3" />
+    <meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
     <link rel="icon" href={url('favicon.ico')} />
     <link rel="stylesheet" href={`${import.meta.env.BASE_URL}fonts/fonts.css`} />

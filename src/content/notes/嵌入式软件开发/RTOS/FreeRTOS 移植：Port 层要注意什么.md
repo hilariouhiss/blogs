@@ -10,13 +10,13 @@ source: FreeRTOS Kernel 源码 portable/GCC/ARM_CM4F/port.c、portmacro.h 及其
 # FreeRTOS 移植：Port 层要注意什么
 
 > [!summary] 一句话
-> Port 层就是四样东西——上下文切换的汇编（PendSV / SVC）、临界区宏、堆（`heap_x.c`）和系统节拍配置，再加一个 `FreeRTOSConfig.h`。在 Cortex-M3 / M4 / M7 上最关键的是三件事：PendSV 和 SysTick 必须是最低优先级；`configMAX_SYSCALL_INTERRUPT_PRIORITY` 要写成"左移后的寄存器格式"，比它高的中断不能调 FreeRTOS API；向量表里的 SVC / PendSV / SysTick 必须真的指向 FreeRTOS 的处理函数。
+> Port 层就是四样东西——上下文切换的汇编（PendSV / SVC）、临界区宏、堆（`heap_x.c`）和系统节拍配置，再加一个 `FreeRTOSConfig.h`。在 Cortex-M3 / M4 / M7 上最关键的是三件事。PendSV 和 SysTick 必须是最低优先级；`configMAX_SYSCALL_INTERRUPT_PRIORITY` 要写成“左移后的寄存器格式”。比它高的中断不能调 FreeRTOS API；向量表里的 SVC / PendSV / SysTick 必须指向 FreeRTOS 的处理函数。
 
 ## 为什么重要
 
-- 移植错了几乎都不是必现问题，而是"偶发 HardFault、偶尔丢一次中断、某些路径上临界区不生效"。
+- 移植错了几乎都不是必现问题，而是“偶发 HardFault、偶尔丢一次中断、某些路径上临界区不生效”。
 - S32DS 的 RTD 工程自带启动文件和中断配置，往里塞 FreeRTOS 时，向量表挂钩和中断优先级是最容易冲突的两处。
-- 读懂 Port 层，才能回答"这个中断能不能调 API"、"tick 设多少合适"这类日常问题。
+- 读懂 Port 层，才能回答“这个中断能不能调 API”、“tick 设多少合适”这类日常问题。
 
 ## 适用条件
 
@@ -45,9 +45,7 @@ source: FreeRTOS Kernel 源码 portable/GCC/ARM_CM4F/port.c、portmacro.h 及其
 | 堆 | `pvPortMalloc()` / `vPortFree()`，或全部静态创建 |
 | 类型和常量 | `portSTACK_TYPE`、`portBASE_TYPE`、`portTICK_PERIOD_MS`、`portBYTE_ALIGNMENT` |
 
-### 把三个处理函数挂到向量表
-
-SVC、PendSV、SysTick 的异常处理函数必须指向 FreeRTOS 的实现。两种做法，只能选一种：
+**把三个处理函数挂到向量表**：SVC、PendSV、SysTick 的异常处理函数必须指向 FreeRTOS 的实现。两种做法，只能选一种：
 
 ```c
 /* 做法一（推荐）：FreeRTOSConfig.h 里用宏改名，启动文件不动 */
@@ -73,10 +71,10 @@ portNVIC_SYSPRI3_REG |= portNVIC_SYSTICK_PRI;  /* SysTick：SHPR3[31:24] */
 | 异常 | 为什么最低 | 设高了会怎样 |
 | --- | --- | --- |
 | PendSV | 任务切换必须等所有 ISR 结束；运行期间还要允许高优先级中断嵌套 | 抢占正在执行的 ISR，在中断嵌套中途切任务，现场错乱 |
-| SysTick | tick 只是"请求切换"，和 PendSV 同级即可 | tick 抢占系统调用级的 ISR，延长那些中断的延迟 |
+| SysTick | tick 只是“请求切换”，和 PendSV 同级即可 | tick 抢占系统调用级的 ISR，延长那些中断的延迟 |
 | SVC | 只在启动时用一次，惯例上同级 | 影响不大 |
 
-用"或"赋值而不是直接赋值，是因为寄存器里只有高几位有效，低位读回为 0。
+用“或”赋值而不是直接赋值，是因为寄存器里只有高几位有效，低位读回为 0。
 
 ## 3. 临界区：BASEPRI、PRIMASK 与 `configMAX_SYSCALL_INTERRUPT_PRIORITY`
 
@@ -87,14 +85,15 @@ portNVIC_SYSPRI3_REG |= portNVIC_SYSTICK_PRI;  /* SysTick：SHPR3[31:24] */
 | `configKERNEL_INTERRUPT_PRIORITY` | 最低优先级（数值最大） | PendSV / SysTick |
 | `configMAX_SYSCALL_INTERRUPT_PRIORITY` | **能调 FreeRTOS API 的中断里，优先级最高的那个** | 临界区屏蔽的门槛 |
 
-规则只有一句：**优先级数值小于它的中断，不受 FreeRTOS 临界区影响，也绝对不能调任何 FreeRTOS API（包括 `...FromISR`）。**
+规则只有一句：**优先级数值小于它的中断，不受 FreeRTOS 临界区影响，也不能调任何 FreeRTOS API（包括 `...FromISR`）。**
 
-### 必须写成"左移后的寄存器格式"
+### 必须写成“左移后的寄存器格式”
 
 NVIC 的优先级寄存器是 8 位，只有高 `__NVIC_PRIO_BITS` 位有效。两个配置值都要按寄存器里的实际位模式来写，标准写法：
 
 ```c
-#define configPRIO_BITS                                __NVIC_PRIO_BITS   /* 来自器件头文件 */
+/* configPRIO_BITS 来自器件头文件 */
+#define configPRIO_BITS                                __NVIC_PRIO_BITS
 #define configLIBRARY_LOWEST_INTERRUPT_PRIORITY         15
 #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY     5
 
@@ -118,9 +117,9 @@ CM4F port 的 `taskENTER_CRITICAL()` 还带一个嵌套计数 `uxCriticalNesting
 
 ### 优先级分组
 
-Cortex-M 的 `AIRCR.PRIGROUP` 把优先级位拆成"抢占"和"子优先级"两部分。NVIC 嵌套只看抢占部分，FreeRTOS 的比较也只对"全部位都是抢占位"的情况成立，所以**把实现的位全设成抢占优先级、不划分子优先级**。`vPortValidateInterruptPriority()` 会检查这一点。
+Cortex-M 的 `AIRCR.PRIGROUP` 把优先级位拆成“抢占”和“子优先级”两部分。NVIC 嵌套只看抢占部分，FreeRTOS 的比较也只对“全部位都是抢占位”的情况成立，所以**把实现的位全设成抢占优先级、不划分子优先级**。`vPortValidateInterruptPriority()` 会检查这一点。
 
-优先级位数少的芯片要提前规划：如果只实现 2 位，一共 4 级，留给"可调 API"和"不可调 API"的档位很少，所有外设中断都得挤在门槛之下。
+优先级位数少的芯片要提前规划：如果只实现 2 位，一共 4 级，留给“可调 API”和“不可调 API”的档位很少，所有外设中断都得挤在门槛之下。
 
 ### ISR 里的临界区
 
@@ -137,7 +136,8 @@ taskEXIT_CRITICAL_FROM_ISR( saved );
 `vPortSetupTimerInterrupt()` 做的事：
 
 ```c
-portNVIC_SYSTICK_LOAD_REG = ( configSYSTICK_CLOCK_HZ / configTICK_RATE_HZ ) - 1UL;
+portNVIC_SYSTICK_LOAD_REG =
+    ( configSYSTICK_CLOCK_HZ / configTICK_RATE_HZ ) - 1UL;
 portNVIC_SYSTICK_CURRENT_VALUE_REG = 0UL;
 portNVIC_SYSTICK_CTRL_REG = ( portNVIC_SYSTICK_CLK_BIT
                             | portNVIC_SYSTICK_INT_BIT
@@ -158,9 +158,11 @@ portNVIC_SYSTICK_CTRL_REG = ( portNVIC_SYSTICK_CLK_BIT
 
 - 换算一律用 `pdMS_TO_TICKS()`，`portTICK_PERIOD_MS` 是 `1000 / configTICK_RATE_HZ`。
 - `configUSE_16_BIT_TICKS = 0`（用 32 位）：16 位 tick 在 1 kHz 下约 65 秒就回绕。
-- **低功耗**：低功耗模式下 SysTick 可能停走。用 `configUSE_TICKLESS_IDLE = 2` 并自己实现 `portSUPPRESS_TICKS_AND_SLEEP()`，通常用 LPTMR 或 RTC 唤醒，见 [[电源与复位如何工作：BOR、低功耗模式与复位原因]]。
+- **低功耗**：低功耗模式下 SysTick 可能停走。用 `configUSE_TICKLESS_IDLE = 2` 并自己实现 `portSUPPRESS_TICKS_AND_SLEEP()`。唤醒通常用 LPTMR 或 RTC，见 [[电源与复位如何工作：BOR、低功耗模式与复位原因]]。
 
 ### 调度器启动的顺序
+
+从 `vTaskStartScheduler()` 到第一个任务开始运行，依次做下面这几件事：
 
 ```
 vTaskStartScheduler()
@@ -222,13 +224,13 @@ FPU 相关的三个要点（都在 `ARM_CM4F` port）：
 
 ## 与已有知识的联系
 
-- 相关：[[FreeRTOS 任务切换：PendSV 与现场出入栈]]——PendSV 里具体做了什么
+- 相关：FreeRTOS 任务切换：PendSV 与现场出入栈——PendSV 里具体做了什么
 - 相关：[[FreeRTOS 调度过程与调度链表]]——tick 到了之后调度器做什么
-- 相关：[[FreeRTOS 内存管理：heap4、内存池与队列内存]]——堆的选型和 RAM 预算
+- 相关：FreeRTOS 内存管理：heap4、内存池与队列内存——堆的选型和 RAM 预算
 - 相关：[[FreeRTOS 队列唤醒与摇尾操作]]——ISR 里为什么需要 `pxHigherPriorityTaskWoken`
 - 相关：[[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]——向量表、VTOR，以及 SysTick 的时钟来自内核时钟
 - 相关：[[CPU 如何访问外设：总线、地址映射与外设寄存器]]——NVIC、SCB、SysTick 都在 PPB 区
-- 区别：移植讲"让 RTOS 在这颗芯片上正确地跑起来"；调度和切换讲"跑起来之后它怎么工作"。
+- 区别：移植讲“让 RTOS 在这颗芯片上正确地跑起来”；调度和切换讲“跑起来之后它怎么工作”。
 
 ## 还没搞懂的问题
 

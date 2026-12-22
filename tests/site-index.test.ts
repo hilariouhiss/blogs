@@ -97,13 +97,13 @@ describe('buildSiteIndex', () => {
 describe('真实内容', () => {
   const index = siteIndex();
 
-  it('35 篇笔记、336 处双链、0 处失效', () => {
+  it('35 篇笔记、254 处双链、0 处失效', () => {
     expect(index.notes).toHaveLength(35);
-    expect(index.links).toHaveLength(336);
+    expect(index.links).toHaveLength(254); // 清理同页重复双链后 336 → 254
     expect(index.broken).toEqual([]);
   });
 
-  it('PendSV 笔记有 16 处链接来自 11 篇笔记，地图那篇最后', () => {
+  it('PendSV 笔记有 11 处链接来自 11 篇笔记，地图那篇最后', () => {
     const backlinks = backlinksOf(
       'freertos-任务切换-pendsv-与现场出入栈',
       index.links,
@@ -112,7 +112,7 @@ describe('真实内容', () => {
     );
 
     expect(backlinks).toHaveLength(11);
-    expect(backlinks.reduce((sum, link) => sum + link.count, 0)).toBe(16);
+    expect(backlinks.reduce((sum, link) => sum + link.count, 0)).toBe(11);
     expect(backlinks.at(-1)?.id).toBe('嵌入式软件开发地图');
   });
 });

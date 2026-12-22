@@ -10,7 +10,7 @@ source: GNU ld 手档（`-Map`、`--print-memory-usage`、map 文件格式）；
 # 如何读 map 文件：确认内存占用并定位占用空间的大户
 
 > [!summary] 一句话
-> map 文件是链接器的"账本"：先看内存区用量确认"够不够"，再在主体里按"输出段 → 输入段 → 目标文件"逐层往下找"谁占的"，最后用 `size`、`nm`、`objdump` 交叉验证。记两条公式就不会算错：Flash 占用 ≈ text + data，RAM 占用 ≈ data + bss + 堆 + 栈——`.data` 是占两份的。
+> map 文件是链接器的“账本”：先看内存区用量确认“够不够”，再在主体里按“输出段 → 输入段 → 目标文件”逐层往下找“谁占的”，最后用 `size`、`nm`、`objdump` 交叉验证。记两条公式就不会算错：Flash 占用 ≈ text + data，RAM 占用 ≈ data + bss + 堆 + 栈——`.data` 是占两份的。
 
 ## 为什么重要
 
@@ -29,6 +29,8 @@ source: GNU ld 手档（`-Map`、`--print-memory-usage`、map 文件格式）；
 - 加 `-Wl,--print-memory-usage`，链接时在控制台直接打印每个区的用量和百分比。
 
 ## 2. map 文件的结构
+
+下面是 map 文件的四个区块和主体里的缩进层级：
 
 ```
 Archive member included to satisfy reference by file (symbol)   ← ① 哪个库成员被拉进来
@@ -60,8 +62,8 @@ Linker script and memory map                                      ← ④ 主体
 
 | 区块 | 回答什么问题 |
 | --- | --- |
-| ① Archive member | "为什么这个 `.a` 被链接进来了"——右边写着是被哪个符号引用的 |
-| ② Discarded input sections | "我的函数去哪了"——被 `--gc-sections` 回收的都在这里 |
+| ① Archive member | “为什么这个 `.a` 被链接进来了”——右边写着是被哪个符号引用的 |
+| ② Discarded input sections | “我的函数去哪了”——被 `--gc-sections` 回收的都在这里 |
 | ③ Memory Configuration | 有哪些区、起始和大小（**注意：没有用量**） |
 | ④ Linker script and memory map | 每个输出段、每个输入段、每个符号的地址和大小 |
 
@@ -93,7 +95,7 @@ RAM  占用 ≈ data + bss + 堆 + 栈
 
 ### 第一步：按输出段排
 
-哪个输出段异常大就先看哪个。常见的"体积大户"：
+哪个输出段异常大就先看哪个。常见的“体积大户”：
 
 | 输出段 | 常见来源 |
 | --- | --- |
@@ -109,7 +111,7 @@ RAM  占用 ≈ data + bss + 堆 + 栈
 
 - 浮点版 `printf` / `scanf`：不带 nano 规范时体积可观，改用 `--specs=nano.specs`（newlib-nano）能明显减小。
 - 64 位除法、软浮点：`libgcc.a` 里的例程。
-- 在 ① 区块里顺着 "Archive member included … by file (symbol)" 能看到是谁把它拉进来的。
+- ① 区块的每行都以 “Archive member included ……” 开头，后面写着是谁把它拉进来的。
 
 ### 第三步：按符号排
 
@@ -151,7 +153,7 @@ arm-none-eabi-nm -S --size-sort -r x.elf | grep -i ' [bB] '
 | `arm-none-eabi-objcopy -O binary -S x.elf x.bin` | 生成烧录文件 |
 | `arm-none-eabi-addr2line -e x.elf 0x00401234` | 地址 → 源文件行号（分析 HardFault 时用） |
 
-`.bin` 的大小和 Flash 占用不是一回事：`bin` 是按 LMA 顺序铺开的镜像，如果 LMA 之间有空隙（比如向量表之后的对齐、`.data` 的加载地址不连续），空隙也算在 `bin` 里；调试信息则不计入 `bin`。
+`.bin` 的大小和 Flash 占用不是一回事：`bin` 是按 LMA 顺序铺开的镜像。如果 LMA 之间有空隙（比如向量表之后的对齐、`.data` 的加载地址不连续），空隙也算在 `bin` 里。调试信息则不计入 `bin`。
 
 ## 7. 两个版本对比：谁把固件撑大了
 
@@ -166,25 +168,25 @@ arm-none-eabi-nm -S --size-sort -r x.elf | grep -i ' [bB] '
 - **变量在 map 里找不到**：被内联或常量折叠后不存在；`static` 变量带数字后缀（`g_cnt.12345`）；或者它在 ② 区块（Discarded）里——没人引用，被回收了。
 - **`*fill*` 行被忽略**：每个 `ALIGN` 都可能留下空洞，几十个按 32 字节对齐的缓冲区加起来可观。
 - **LTO 之后符号名和 map 都变了**：函数被内联到别的文件里，按文件找会扑空，按符号找。
-- **预编译库的段名特殊**：没被链接脚本覆盖到，落到了默认位置，在 map 里表现为"意料之外的输出段"。
+- **预编译库的段名特殊**：没被链接脚本覆盖到，落到了默认位置，在 map 里表现为“意料之外的输出段”。
 - **只看 map 不看运行时**：map 是链接期的结果，运行时的栈使用和堆使用要另外量，见 [[FreeRTOS 内存管理：heap4、内存池与队列内存]]。
 
 ## 实践：三个典型任务
 
 **任务 A：RAM 不够。** `--print-memory-usage` 确认是哪个区 → `nm` 看 `.bss` 前几名 → 通常是 `ucHeap`、几个大缓冲区、newlib 的重入结构 → 决定缩小谁、或者挪到另一块 RAM。
 
-**任务 B：变量地址不是我想要的。** 搜变量名 → 看它在哪个输入段、被哪个输出段收走 → 对照链接脚本的通配符顺序 → 见 [[分散加载与链接文件]]。
+**任务 B：变量地址不是我想要的。** 搜变量名 → 看它在哪个输入段、被哪个输出段收走 → 对照链接脚本的通配符顺序 → 见 分散加载与链接文件。
 
 **任务 C：固件比上一版大了 20 KB。** 两份 `nm` 输出做差 → 定位到具体符号 → 在 map 的 ① 区块里看它是被谁拉进来的。
 
 ## 与已有知识的联系
 
-- 相关：[[分散加载与链接文件]]——map 是链接脚本的执行结果
+- 相关：分散加载与链接文件——map 是链接脚本的执行结果
 - 相关：[[C 变量存放在哪里：text data bss 栈与堆]]——每个变量应该落在哪一段
-- 相关：[[FreeRTOS 内存管理：heap4、内存池与队列内存]]——`ucHeap` 在 `.bss` 里的占比
+- 相关：FreeRTOS 内存管理：heap4、内存池与队列内存——`ucHeap` 在 `.bss` 里的占比
 - 相关：[[如何用 GDB 分析 Cortex-M 的 HardFault：栈帧、CFSR 与出错地址]]——GDB 里用 `info symbol` 反查地址
-- 相关：[[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]——IVT 和向量表的地址从哪来
-- 区别：本篇是"看账本"；GDB 是"看现场"；逻辑分析仪是"看外部行为"。
+- 相关：S32K3 上电启动流程：从 SBAF 与 IVT 到 main——IVT 和向量表的地址从哪来
+- 区别：本篇是“看账本”；GDB 是“看现场”；逻辑分析仪是“看外部行为”。
 
 ## 还没搞懂的问题
 

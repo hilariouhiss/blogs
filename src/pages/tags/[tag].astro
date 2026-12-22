@@ -19,8 +19,8 @@ const noteCount = tag.notes.length;
 const articleCount = tag.articles.length;
 const desc =
   articleCount === 0
-    ? `带标签「${tag.name}」的笔记 ${noteCount} 篇。`
-    : `带标签「${tag.name}」的笔记 ${noteCount} 篇、文章 ${articleCount} 篇。`;
+    ? `带标签“${tag.name}”的笔记 ${noteCount} 篇。`
+    : `带标签“${tag.name}”的笔记 ${noteCount} 篇、文章 ${articleCount} 篇。`;
 ---
 
 <Base title={`#${tag.name}`} desc={desc} current="tags">

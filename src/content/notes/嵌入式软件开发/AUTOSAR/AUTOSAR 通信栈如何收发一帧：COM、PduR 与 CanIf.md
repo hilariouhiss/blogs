@@ -26,7 +26,9 @@ source: AUTOSAR SWS_Com、SWS_PduR、SWS_CanIf、SWS_Can、SWS_CanTp；ISO 11898
 
 ## 1. 分层与两条路径
 
-```text
+两条路径：发送从 SWC 一路走到总线，接收从总线回到 runnable。
+
+```
 发送：SWC → RTE → Com（信号→I-PDU）→ PduR（路由）→ CanIf（硬件对象、缓冲）→ Can（邮箱、中断）→ 总线
 接收：总线 → Can 中断 → CanIf → PduR → Com（解包、超时、过滤）→ RTE → runnable
 ```
@@ -107,7 +109,7 @@ CanIf 把 L-PDU 映射到控制器的硬件对象：
 
 端到端延迟由几段组成：
 
-```text
+```
 应用写端口 → 等 Com 主函数 → 打包 → 等 CanIf/邮箱 → 总线仲裁与传输 → 对端接收中断 → 等 Com 主函数解包 → 等接收任务 → 应用读到
 ```
 
@@ -148,7 +150,7 @@ CanIf 把 L-PDU 映射到控制器的硬件对象：
 - 相关：[[AUTOSAR 是什么：分层架构、BSW 与 Classic 与 Adaptive 的分界]]——这条栈在分层里的位置。
 - 相关：[[RTE 与 SWC 如何协作：端口、运行实体与生成代码]]——数据从应用进入这条栈的入口。
 - 相关：[[AUTOSAR 诊断栈如何工作：DCM、DEM 与 UDS]]——诊断复用 CanTp 与 PduR，只是终点是 Dcm。
-- 相关：[[CAN 与 CAN FD 如何工作：帧格式、位时序、仲裁与 Bus-Off 恢复]]——帧、仲裁、位时序与 Bus-Off 的底层细节。
+- 相关：CAN 与 CAN FD 如何工作——帧、仲裁、位时序与 Bus-Off 的底层细节。
 - 相关：[[片上总线如何工作：AHB、APB、AXI 与等待周期从哪来]]——邮箱与 DMA 访问都是总线上的动作。
 - 区别：裸机工程里“发一帧”是一次 `Can_Write`；AUTOSAR 里“发一帧”是四层配置共同作用的结果。
 

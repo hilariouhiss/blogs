@@ -194,7 +194,7 @@ export interface FeedItem {
 }
 
 /**
- * 集合条目 → 订阅源条目。领域地图用调用方给的地图说明（它没有 `> [!summary]`）；
+ * 集合条目 → 订阅源条目。领域地图用调用方给的地图说明（不从正文取一句话）；
  * 其余条目由 feedItems 从 summary 推。草稿留给 feedItems 统一排除。
  */
 export function feedEntries(

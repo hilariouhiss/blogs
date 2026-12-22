@@ -20,7 +20,7 @@ const html = (file: string) => {
 
 /** 地图建议的阅读顺序，前六篇（标题是笔记正文的一级标题）。 */
 const FIRST_SIX = [
-  'S32K3 上电启动流程：从 SBAF / IVT 到 main',
+  'S32K3 上电启动流程：从 SBAF 与 IVT 到 main',
   'C 变量存放在哪里：text data bss 栈与堆',
   'volatile 的作用与边界：为什么解决不了缓存一致性',
   'CPU 如何访问外设：总线、地址映射与外设寄存器',
@@ -106,7 +106,7 @@ describe('首页', () => {
     expect(p).toContain('href="/blogs/tags/通信协议/"');
 
     expect(p).toContain('<p class="t-stat" data-count="128">128</p>');
-    expect(p).toContain('<p class="t-stat" data-count="303">303</p>');
+    expect(p).toContain('<p class="t-stat" data-count="221">221</p>');
     expect(p).toContain('<p class="t-stat" data-count="0">0</p>');
     expect(p).toContain('个标签');
     expect(p).toContain('处双链');

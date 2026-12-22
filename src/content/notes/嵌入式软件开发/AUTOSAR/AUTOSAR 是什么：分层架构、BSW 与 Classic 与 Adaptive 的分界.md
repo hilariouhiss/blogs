@@ -18,17 +18,19 @@ source: AUTOSAR EXP_LayeredSoftwareArchitecture（分层软件架构）；SWS_BS
 - 复用：同一套应用软件组件换 MCU 只换 MCAL 与配置；通信、诊断、存储这些“每辆车都要有”的栈由 BSW 提供，不必每个项目重写。
 - 可配置：周期、超时、路由、故障码这些行为都在配置里，改行为是改配置（ARXML / 配置工具），不是翻源码。
 - 可验证：静态配置加上有限的状态机，让时序分析和功能安全论证有确定的边界。
-- 对写应用的人：不懂 BSW，就解释不了“我发的信号为什么晚了两帧”“诊断为什么进不去”“改一个周期为什么整条链路都变了”。
+- 对写应用的人：不懂 BSW，就解释不了“我发的信号为什么晚了两帧”，也解释不了“诊断为什么进不去”，更解释不了“改一个周期为什么整条链路都变了”。
 
 ## 适用条件
 
 - Classic Platform（下称 Classic），以 AUTOSAR 4.x（R20-11 及以后）为准；平台假设同领域地图：S32K3 + NXP RTD（按 MCAL 接口交付）+ GCC。
-- 具体模块的 API 名、配置参数、生成文件以对应的 SWS（Software Specification）和工程配置工具的导出为准，本篇只讲结构与关系。
-- Adaptive Platform（下称 Adaptive）只讲与 Classic 的分界，不覆盖 ara::com、UCM 等细节。
+- 具体模块的 API 名、配置参数、生成文件，以对应的 SWS（Software Specification）为准。工程配置工具的导出也是依据，本篇只讲结构与关系。
+- Adaptive Platform（下称 Adaptive）只讲分界，对象是 Classic。ara::com、UCM 等细节不覆盖。
 
 ## 1. 三个层次，一条虚拟总线
 
-```text
+自下而上依次是微控制器与外设、MCAL、ECU 抽象层、服务层、RTE 和应用层；RTE 是虚拟功能总线（VFB）的落地。
+
+```
 ┌──────────────────────────────────────────────────────────────┐
 │ 应用层：SWC（应用、传感器/执行器、服务、CDD）                 │
 ├──────────────────────────────────────────────────────────────┤
@@ -58,7 +60,7 @@ source: AUTOSAR EXP_LayeredSoftwareArchitecture（分层软件架构）；SWS_BS
 | ECU 抽象层 | 把外设与驱动“翻译”成统一模型 | CanIf、IoHwAb、Fee、Ea、FrIf、EthIf | ECU 配置 + 少量手写代码 |
 | MCAL | 唯一直接操作寄存器和中断的层 | Mcu、Port、Dio、Adc、Pwm、Spi、Can、Fls、Gpt、Wdg | 配置工具 + 芯片厂驱动 |
 
-三个常见归类错误：**Fls 属于 MCAL**（它操作 Flash 控制器），**Fee 属于 ECU 抽象层**（用 Fls 模拟 EEPROM 的行为）；**CanIf 属于 ECU 抽象层**，不是 MCAL；**CanTp 属于服务层**，不是 ECU 抽象层。
+三个常见归类错误：**Fls 属于 MCAL**（它操作 Flash 控制器）；**Fee 属于 ECU 抽象层**（用 Fls 模拟 EEPROM 的行为）。**CanIf 属于 ECU 抽象层**，不是 MCAL；**CanTp 属于服务层**，不是 ECU 抽象层。
 
 ## 3. 分层换来了什么，付出了什么
 
@@ -103,7 +105,7 @@ source: AUTOSAR EXP_LayeredSoftwareArchitecture（分层软件架构）；SWS_BS
 5. `CanIf_Transmit` 选一个硬件对象，`Can_Write` 写邮箱；
 6. 中断或轮询确认后，`CanIf_TxConfirmation` 逐层回上去。
 
-接收方向反过来：CAN 接收中断 → CanIf 交给 PduR → Com 解包、检查更新位与超时 → RTE 写队列或用 DataReceivedEvent 激活 runnable。
+接收方向反过来：CAN 接收中断 → CanIf 交给 PduR → Com 解包，检查更新位与超时。RTE 写队列，或用 DataReceivedEvent 激活 runnable。
 
 每一跳都有配置：周期、最小间隔、队列长度、超时阈值、更新位、路由方向。**看起来像 bug 的时序，十有八九是这一串参数中的一个。**
 
@@ -132,18 +134,19 @@ source: AUTOSAR EXP_LayeredSoftwareArchitecture（分层软件架构）；SWS_BS
 ## 如何验证
 
 - 检查生成物是否齐全：`Rte.c`、`Os_Cfg.h`、`Com_Cfg.c`、`CanIf_Cfg.c`，且与当前配置版本一致。
-- 在启动流程里看初始化顺序：`Mcu_Init` → 时钟 → `Port_Init` → 各驱动 Init → `EcuM` 状态机 → `Os_Start`，见 [[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]。
-- 在 `CanIf_TxConfirmation` 或 `Com_MainFunctionTx` 下断点，追一个信号从 RTE 到总线的完整路径。
+- 在启动流程里看初始化顺序：先是 `Mcu_Init` → 时钟 → `Port_Init` → 各驱动 Init。然后是 `EcuM` 状态机 → `Os_Start`。见 [[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]。
+- 在 `CanIf_TxConfirmation` 下断点，或在 `Com_MainFunctionTx` 下断点。追一个信号从 RTE 到总线的完整路径。
 - 用总线分析仪抓周期与抖动，和 Com 配置的周期、最小间隔逐项对账。
 
 ## 与已有知识的联系
 
-- 相关：[[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]——AUTOSAR 工程同样从复位向量走到 `main`，再由 EcuM 拉起初初始化与 OS。
+- 相关：S32K3 上电启动流程——AUTOSAR 工程同样从复位向量走到 `main`，再由 EcuM 拉起初初始化与 OS。
 - 相关：[[FreeRTOS 调度过程与调度链表]]——AUTOSAR OS 是静态配置的另一类调度器，对照着看更容易理解它的取舍。
 - 相关：[[CAN 与 CAN FD 如何工作：帧格式、位时序、仲裁与 Bus-Off 恢复]]——通信栈最底下那一层。
 - 相关：[[CPU 如何访问外设：总线、地址映射与外设寄存器]]——MCAL 之下就是这些寄存器，分层只是把细节包了起来。
 - 相关：[[分散加载与链接文件]]——生成代码、配置表和栈都要在链接脚本里各就各位。
-- 展开：[[AUTOSAR OS 如何调度：任务、调度表与优先级天花板]]、[[RTE 与 SWC 如何协作：端口、运行实体与生成代码]]、[[AUTOSAR 通信栈如何收发一帧：COM、PduR 与 CanIf]]、[[AUTOSAR 诊断栈如何工作：DCM、DEM 与 UDS]]、[[MCAL 与 ECU 抽象：从寄存器到标准驱动接口]]。
+- 展开：[[AUTOSAR OS 如何调度：任务、调度表与优先级天花板]]、[[RTE 与 SWC 如何协作：端口、运行实体与生成代码]]、[[MCAL 与 ECU 抽象：从寄存器到标准驱动接口]]。
+- 展开：AUTOSAR 通信栈如何收发一帧：COM、PduR 与 CanIf、[[AUTOSAR 诊断栈如何工作：DCM、DEM 与 UDS]]。
 - 区别：裸机 / FreeRTOS 工程是“自己写 main 和驱动”，AUTOSAR 是“配置工具生成 main 的骨架和驱动接口”，自由度换成了可替换性。
 
 ## 还没搞懂的问题

@@ -10,13 +10,13 @@ source: ARMv7-M Architecture Reference Manual（VTOR、异常进入、CONTROL）
 # Bootloader 如何跳转到 APP
 
 > [!summary] 一句话
-> Bootloader 跳 APP，是在软件里模拟一次"复位后的交接"：关中断并清掉所有挂起的中断 → 停掉用过的外设 → 切回 MSP → 把 MSP 设成 APP 向量表第 0 项、VTOR 指向 APP 向量表 → 跳到第 1 项（`Reset_Handler`），剩下的 `.data` / `.bss` 初始化由 APP 自己的启动代码完成。软跳转和真复位的差别在于：真复位时硬件顺手把所有寄存器恢复成默认值，软跳转得自己清。
+> Bootloader 跳 APP，是在软件里模拟一次“复位后的交接”：关中断并清掉所有挂起的中断 → 停掉用过的外设 → 切回 MSP。再把 MSP 设成 APP 向量表第 0 项、VTOR 指向 APP 向量表 → 跳到第 1 项（`Reset_Handler`）。剩下的 `.data` / `.bss` 初始化由 APP 自己的启动代码完成。软跳转和真复位的差别在于：真复位时硬件顺手把所有寄存器恢复成默认值，软跳转得自己清。
 
 ## 为什么重要
 
-- "APP 单独烧录能跑，经 Bootloader 跳转就 HardFault 或偶发死机"是 Bootloader 最常见的问题，原因几乎都是下面清单里的某一项漏了或顺序错了。
+- “APP 单独烧录能跑，经 Bootloader 跳转就 HardFault 或偶发死机”，是 Bootloader 最常见的问题；原因几乎都是下面清单里的某一项漏了或顺序错了。
 - Bootloader → APP → OTA 的信任链，每一环的交接都是这个动作。
-- 它是理解"上电启动"的镜子：对照着看，就知道硬件在复位时替你做了哪几件事。
+- 它是理解“上电启动”的镜子：对照着看，就知道硬件在复位时替你做了哪几件事。
 
 ## 适用条件
 
@@ -84,10 +84,11 @@ static void JumpToApp( uint32_t vectorTable )
 }
 ```
 
-关键在最后一步。**`__set_MSP()` 之后不能有任何使用栈的操作**——C 函数调用的序言会压栈，局部变量可能在那一刻被溢出到栈上，而新栈此刻还是"APP 的栈"。最稳的是用不生成序言的裸函数：
+关键在最后一步。**`__set_MSP()` 之后不能再用栈**：C 函数调用的序言会压栈，局部变量可能在那一刻被溢出到栈上，而新栈此刻还是“APP 的栈”。最稳的是用不生成序言的裸函数：
 
 ```c
-__attribute__( ( naked ) ) static void CallWithNewStack( uint32_t sp, uint32_t pc )
+__attribute__( ( naked ) )
+static void CallWithNewStack( uint32_t sp, uint32_t pc )
 {
     __asm volatile (
         "msr  msp, %0    \n"     /* 参数在 r0、r1：先换栈 */
@@ -131,17 +132,17 @@ __attribute__( ( naked ) ) static void CallWithNewStack( uint32_t sp, uint32_t p
 | 真实性：签名（安全启动或 Bootloader 自验） | 判定镜像未授权 |
 | 版本策略：不低于允许的最低版本 | 判定为降级攻击 |
 
-任何一项不过，都**停在 Bootloader**：进恢复模式（等 UART / CAN / USB 重传）、点灯或闪烁指示、把错误码记到非易失存储。绝不能"校验不过也试着跳一下"。
+任何一项不过，都**停在 Bootloader**：进恢复模式（等 UART / CAN / USB 重传）、点灯或闪烁指示、把错误码记到非易失存储。绝不能“校验不过也试着跳一下”。
 
 ### 跳转之后
 
 APP 启动即跑飞，Bootloader 是救不了的——CPU 已经不在它手里。唯一的办法是让硬件把它拉回来：
 
-1. Bootloader 跳转前，把"试启动计数"加一并持久化。
+1. Bootloader 跳转前，把“试启动计数”加一并持久化。
 2. APP 正常跑起来、自检通过后，清除试启动状态（确认）。
-3. 如果 APP 跑飞导致看门狗或 HardFault 复位，Bootloader 重新拿到控制权，看到"计数超限且未确认"，就回滚到另一个分区。
+3. 如果 APP 跑飞导致看门狗或 HardFault 复位，Bootloader 重新拿到控制权，看到“计数超限且未确认”，就回滚到另一个分区。
 
-完整流程见 [[OTA 总体流程与断电处理]] 和 [[AB 分区、回滚与掉电安全]]。要区分"复位是谁引起的"，读复位原因寄存器，见 [[电源与复位如何工作：BOR、低功耗模式与复位原因]]。
+完整流程见 [[OTA 总体流程与断电处理]] 和 [[AB 分区、回滚与掉电安全]]。要区分“复位是谁引起的”，读复位原因寄存器，见 [[电源与复位如何工作：BOR、低功耗模式与复位原因]]。
 
 ## 5. 和上电启动流程是什么关系
 
@@ -155,9 +156,9 @@ APP 启动即跑飞，Bootloader 是救不了的——CPU 已经不在它手里�
 | SBAF / HSE 参与 | 是 | 是 | 否 |
 | 耗时 | 最长 | 较长 | 最短 |
 
-S32K3 的特殊性：SBAF 总是启动**最低地址 Flash 块里的第一个有效 IVT**，通常就是 Bootloader。所以"Bootloader 写个标志再软复位"并不能让芯片直接起 APP——复位后还是先跑 Bootloader，由它读标志决定跳哪里。软复位能代替的是"复位外设、时钟、Cache"这一大块清理；代替不了"关中断、设 MSP、设 VTOR、跳转"，因为 Bootloader 自己又跑了一遍。
+S32K3 的特殊性：SBAF 总是启动**最低地址 Flash 块里的第一个有效 IVT**，通常就是 Bootloader。所以“Bootloader 写个标志再软复位”并不能让芯片直接起 APP：复位后还是先跑 Bootloader，由它读标志决定跳哪里。软复位能代替的是“复位外设、时钟、Cache”这一大块清理；代替不了“关中断、设 MSP、设 VTOR、跳转”，因为 Bootloader 自己又跑了一遍。
 
-想让**硬件**直接启动另一个镜像，靠的是 HSE 的 AB Swap（交换 Flash 地址映射），或者把 APP 也做成一个可以被 SBAF 选中的 IVT。见 [[AB 分区、回滚与掉电安全]] 和 [[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]。
+想让**硬件**直接启动另一个镜像，靠的是 HSE 的 AB Swap（交换 Flash 地址映射），或者把 APP 也做成一个可以被 SBAF 选中的 IVT。见 AB 分区、回滚与掉电安全 和 S32K3 上电启动流程：从 SBAF 与 IVT 到 main。
 
 ## 常见坑
 
@@ -169,23 +170,23 @@ S32K3 的特殊性：SBAF 总是启动**最低地址 Flash 块里的第一个有
 - **Bootloader 改过 Flash 等待周期或时钟**：APP 的时序假设全错，最常见的是串口波特率漂移。
 - **Bootloader 开了 D-Cache**：共享数据只写到 Cache 没落到 RAM；或 APP 启动时 invalidate 把它丢了。见 [[volatile 的作用与边界：为什么解决不了缓存一致性]]。
 - **看门狗没交接**：跳转后 APP 初始化太久，被复位回 Bootloader，无限循环。
-- **调试器在 APP 的 `Reset_Handler` 下的断点不命中**：软跳转不是复位，调试器的"复位后暂停"不会触发，要在跳转函数里下断点。
+- **调试器在 APP 的 `Reset_Handler` 下的断点不命中**：软跳转不是复位，调试器的“复位后暂停”不会触发，要在跳转函数里下断点。
 
 ## 如何验证
 
 - 跳转前打印四个值：`sp`、`pc`、`SCB->VTOR`、`SCB->ICSR`。
-- 在 APP 的 `Reset_Handler` 第一条指令打断点，读 `SP`、`VTOR`、`PRIMASK`、`CONTROL`、`0xE000_ED04`（ICSR，看有没有残留的挂起位），确认 VECTACTIVE 为 0（Thread 模式）。
-- **对比法**：同一个 APP，"直接烧录后复位运行"和"经 Bootloader 跳转运行"，各在 `Reset_Handler` 入口导出一份系统寄存器和外设寄存器快照，差异就是 Bootloader 需要还原的。方法见 [[如何用 GDB 分析 Cortex-M 的 HardFault：栈帧、CFSR 与出错地址]]。
+- 在 APP 的 `Reset_Handler` 第一条指令打断点，读 `SP`、`VTOR`、`PRIMASK`、`CONTROL`。再读 `0xE000_ED04`（ICSR），看有没有残留的挂起位，确认 VECTACTIVE 为 0（Thread 模式）。
+- **对比法**：同一个 APP，“直接烧录后复位运行”和“经 Bootloader 跳转运行”，各在 `Reset_Handler` 入口导出一份系统寄存器和外设寄存器快照。两份快照的差异，就是 Bootloader 需要还原的。方法见 [[如何用 GDB 分析 Cortex-M 的 HardFault：栈帧、CFSR 与出错地址]]。
 - 压力测试：反复上下电上千次、跨温度，确认没有偶发失败。
 
 ## 与已有知识的联系
 
-- 相关：[[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]——真复位时硬件做的事，本篇是它的软件版本
-- 相关：[[AB 分区、回滚与掉电安全]]——决定"跳哪个分区"
-- 相关：[[分散加载与链接文件]]——APP 的链接地址必须等于跳转目标
-- 相关：[[OTA 总体流程与断电处理]]——跳转在整个升级流程里的位置
+- 相关：S32K3 上电启动流程：从 SBAF 与 IVT 到 main——真复位时硬件做的事，本篇是它的软件版本
+- 相关：AB 分区、回滚与掉电安全——决定“跳哪个分区”
+- 相关：分散加载与链接文件——APP 的链接地址必须等于跳转目标
+- 相关：OTA 总体流程与断电处理——跳转在整个升级流程里的位置
 - 相关：[[FreeRTOS 任务切换：PendSV 与现场出入栈]]——如果 Bootloader 用了 RTOS，为什么要先切回 MSP
-- 区别：启动流程是"硬件和芯片固件把 CPU 交给 APP"；本篇是"上一段软件把 CPU 交给下一段软件"，责任全在软件。
+- 区别：启动流程是“硬件和芯片固件把 CPU 交给 APP”；本篇是“上一段软件把 CPU 交给下一段软件”，责任全在软件。
 
 ## 还没搞懂的问题
 

@@ -22,7 +22,7 @@ describe('笔记页', () => {
   it('底部有「引用这篇的笔记」，句子里是构建时算出的链接数与来源数', () => {
     const p = page();
     expect(p).toContain('引用这篇的笔记');
-    expect(p).toMatch(/引用这篇的笔记[\s\S]*16 处链接来自 11 篇笔记/);
+    expect(p).toMatch(/引用这篇的笔记[\s\S]*11 处链接来自 11 篇笔记/);
   });
 
   it('二级标题带 Astro 生成的 id，目录指向它们', () => {
@@ -40,7 +40,27 @@ describe('笔记页', () => {
   it('代码块：字符画加 code--diagram，标了语言的走高亮', () => {
     const p = page();
     expect(p).toMatch(/<pre class="code code--diagram"/);
-    expect(p).toContain('class="shiki github-light"');
+    // 深色模式跟着系统走：shiki 给两套主题，深色下由 site.css 换用 --shiki-dark 变量。
+    expect(p).toContain('class="shiki astro-code-themes github-light github-dark"');
+    expect(p).toContain('--shiki-dark');
+  });
+
+  it('表格包在可横向滚动的容器里，表头带 scope', () => {
+    const p = page();
+    expect(p).toContain('<div class="note-table">');
+    expect(p).toContain('<th scope="col">');
+  });
+
+  it('目录是 details：窄屏可折叠，标题是 summary', () => {
+    const p = page();
+    expect(p).toContain('<details class="note-toc" data-pagefind-ignore open>');
+    expect(p).toContain('<summary class="t-label">本页目录</summary>');
+  });
+
+  it('正文之后有上下篇与回到顶部', () => {
+    const p = page();
+    expect(p).toContain('<nav class="wrap note-pager" aria-label="上下篇">');
+    expect(p).toContain('<p class="wrap note-top"><a href="#top">回到顶部</a></p>');
   });
 
   it('正文用站内链接，双链换成了 /notes/ 地址', () => {

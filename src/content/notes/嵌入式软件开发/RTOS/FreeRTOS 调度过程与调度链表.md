@@ -10,11 +10,11 @@ source: FreeRTOS Kernel 源码 tasks.c（xTaskIncrementTick、vTaskSwitchContext
 # FreeRTOS 调度过程与调度链表
 
 > [!summary] 一句话
-> FreeRTOS 给每个优先级维护一条就绪链表 `pxReadyTasksLists[]`，再用 `uxTopReadyPriority` 记录"哪些优先级有就绪任务"；选下一个任务是"找最高位 → 取该链表的下一项"，和任务数无关。同优先级靠每次 tick 把链表游标往前挪一步实现时间片轮转，高优先级任务一变就绪就抢占。
+> FreeRTOS 给每个优先级维护一条就绪链表。链表数组是 `pxReadyTasksLists[]`，再用 `uxTopReadyPriority` 记录“哪些优先级有就绪任务”。选下一个任务是“找最高位 → 取该链表的下一项”，和任务数无关。同优先级靠每次 tick 把链表游标往前挪一步实现时间片轮转，高优先级任务一变就绪就抢占。
 
 ## 为什么重要
 
-- 解释三类现象都要靠它：高优先级任务为什么没"立刻"跑、`vTaskDelay(1)` 为什么有时不到 1 ms、空闲任务为什么被饿死。
+- 解释三类现象都要靠它：高优先级任务为什么没“立刻”跑、`vTaskDelay(1)` 为什么有时不到 1 ms、空闲任务为什么被饿死。
 - RTOS 出问题时，看懂任务挂在哪条链表上，就知道它处于什么状态、在等什么。
 - 给任务分配优先级和栈大小之前，得先知道调度器是怎么选任务的。
 
@@ -53,9 +53,9 @@ typedef struct xLIST_ITEM {           /* 链表项：嵌在 TCB 里的节点 */
 | `xStateListItem` | 任务处于什么状态 | 就绪链表、延时链表、挂起链表 |
 | `xEventListItem` | 任务在等什么事件 | 队列 / 信号量的等待链表、事件组的等待链表 |
 
-一个阻塞在队列上、带超时的任务同时在两条链表上：延时链表管"什么时候超时"，队列的等待链表管"事件来了叫我"。谁先到谁摘，另一边一看节点已经不在链表上，就知道任务已经被唤醒了。
+一个阻塞在队列上、带超时的任务同时在两条链表上：延时链表管“什么时候超时”，队列的等待链表管“事件来了叫我”。谁先到谁摘，另一边一看节点已经不在链表上，就知道任务已经被唤醒了。
 
-调试技巧：v10.x 的 TCB 没有"状态枚举"，任务的状态完全由 `xStateListItem.pvContainer` 指向谁决定。GDB 里看这个指针，比看任何标志都准。
+调试技巧：v10.x 的 TCB 没有“状态枚举”，任务的状态完全由 `xStateListItem.pvContainer` 指向谁决定。GDB 里看这个指针，比看任何标志都准。
 
 ### 几条关键的链表
 
@@ -73,13 +73,13 @@ typedef struct xLIST_ITEM {           /* 链表项：嵌在 TCB 里的节点 */
 
 | | 通用实现（0） | 优化实现（1，Cortex-M3 / M4 / M7） |
 | --- | --- | --- |
-| `uxTopReadyPriority` 的含义 | 一个数：当前最高的"有就绪任务"的优先级 | 一个位图：每一位对应一个优先级 |
+| `uxTopReadyPriority` 的含义 | 一个数：当前最高的“有就绪任务”的优先级 | 一个位图：每一位对应一个优先级 |
 | 任务入就绪 | 取 max | 置位：`uxTopReadyPriority \|= ( 1 << prio )` |
 | 该优先级链表清空 | 向下找下一个非空的 | 清位：`uxTopReadyPriority &= ~( 1 << prio )` |
 | 选最高优先级 | 从当前值往下逐级试 | 一条 CLZ：`( 31 - __clz( uxTopReadyPriority ) )` |
 | 限制 | 无 | `configMAX_PRIORITIES ≤ 32` |
 
-优化实现把"找最高优先级"压成一条指令，调度时间和任务数量无关。
+优化实现把“找最高优先级”压成一条指令，调度时间和任务数量无关。
 
 ## 2. 下一个任务怎么选
 
@@ -90,7 +90,7 @@ taskSELECT_HIGHEST_PRIORITY_TASK();       /* 位图找最高优先级 */
 listGET_OWNER_OF_NEXT_ENTRY( pxCurrentTCB, &( pxReadyTasksLists[ prio ] ) );
 ```
 
-`listGET_OWNER_OF_NEXT_ENTRY` 就是"游标走一步"：
+`listGET_OWNER_OF_NEXT_ENTRY` 就是“游标走一步”：
 
 ```c
 pxList->pxIndex = pxList->pxIndex->pxNext;
@@ -100,7 +100,7 @@ if ( pxList->pxIndex == &( pxList->xListEnd ) ) {      /* 跳过哨兵 */
 pxCurrentTCB = pxList->pxIndex->pvOwner;
 ```
 
-而新变就绪的任务用 `vListInsertEnd` 插在**游标前面**，也就是"队尾"——它要等游标转一圈才轮到自己。两件事合起来就是时间片轮转。
+而新变就绪的任务用 `vListInsertEnd` 插在**游标前面**，也就是“队尾”——它要等游标转一圈才轮到自己。两件事合起来就是时间片轮转。
 
 抢占式调度体现在每个让任务变就绪的地方：
 
@@ -114,6 +114,8 @@ if( pxTCB->uxPriority > pxCurrentTCB->uxPriority ) {    /* 比当前任务高 */
 时间片则体现在 tick 里：`xTaskIncrementTick()` 发现当前优先级的就绪链表里有不止一个任务、且开了 `configUSE_TIME_SLICING`，就请求一次切换。
 
 ## 3. 从 SysTick 到切换的完整链路
+
+下面这张图把 SysTick 中断到 PendSV 切换的每一步都列出来：
 
 ```
 SysTick 中断
@@ -140,7 +142,7 @@ SysTick 中断
 
 ## 4. 任务状态与迁移
 
-FreeRTOS 没有给任务存"状态"字段，状态是"挂在哪条链表上"的自然结果：
+FreeRTOS 没有给任务存“状态”字段，状态是“挂在哪条链表上”的自然结果：
 
 ```
                 xTaskCreate()
@@ -168,7 +170,7 @@ FreeRTOS 没有给任务存"状态"字段，状态是"挂在哪条链表上"的�
 | 阻塞 | `pxDelayedTaskList`（+ 某个事件链表） | 超时或事件发生 |
 | 挂起 | `xSuspendedTaskList` | `vTaskResume()` |
 
-**空闲任务**优先级为 0，没有任何任务可跑时运行。它负责回收被删除任务的栈和 TCB、执行空闲钩子。如果某个高优先级任务从不阻塞，空闲任务永远跑不了：被删的内存收不回、空闲钩子不执行、低功耗也进不去。
+**空闲任务**优先级为 0，没有任何任务可跑时运行。它负责回收被删除任务的栈和 TCB、执行空闲钩子。如果某个高优先级任务一直不阻塞，空闲任务就一直跑不了：被删的内存收不回、空闲钩子不执行、低功耗也进不去。
 
 ## 5. 调度器挂起与恢复
 
@@ -184,7 +186,7 @@ xTaskResumeAll();       /* 恢复，并视情况切换 */
 - **代价**：挂起期间再高优先级的任务也跑不了，挂起多久就人为制造多长的调度延迟。
 - **禁止**：挂起期间调用可能阻塞的 API（`vTaskDelay`、带超时的 `xQueueReceive` 等），`configASSERT` 会抓到。
 
-## 6. 四种"独占"手段的对比
+## 6. 四种“独占”手段的对比
 
 | 手段 | 挡住谁 | 高优先级中断 | 能否用于 ISR | 典型用途 |
 | --- | --- | --- | --- | --- |
@@ -207,19 +209,19 @@ xTaskResumeAll();       /* 恢复，并视情况切换 */
 
 ## 如何验证
 
-- `vTaskList()`（需 `configUSE_TRACE_FACILITY` 和 `configUSE_STATS_FORMATTING_FUNCTIONS`）：一张表看每个任务的状态、优先级、栈余量。状态字母：`X` 运行、`B` 阻塞、`R` 就绪、`S` 挂起。
+- `vTaskList()`：一张表看每个任务的状态、优先级、栈余量。它需要 `configUSE_TRACE_FACILITY` 和 `configUSE_STATS_FORMATTING_FUNCTIONS`。状态字母：`X` 运行、`B` 阻塞、`R` 就绪、`S` 挂起。
 - `uxTaskGetSystemState()`：同样信息的程序可读版本，适合上报和记录。
-- GDB：`pxCurrentTCB->pcTaskName`、`pxCurrentTCB->uxPriority`、`pxReadyTasksLists[n].uxNumberOfItems`、某任务 `xStateListItem.pvContainer`。
+- GDB：看 `pxCurrentTCB->pcTaskName`、`pxCurrentTCB->uxPriority` 和 `pxReadyTasksLists[n].uxNumberOfItems`。某任务的 `xStateListItem.pvContainer` 也要看。
 - 外部观测：每个任务里翻转一个 GPIO，用逻辑分析仪看轮转和抢占的真实时序。
 
 ## 与已有知识的联系
 
-- 相关：[[FreeRTOS 任务切换：PendSV 与现场出入栈]]——本篇讲"切给谁"，那篇讲"怎么切"
+- 相关：[[FreeRTOS 任务切换：PendSV 与现场出入栈]]——本篇讲“切给谁”，那篇讲“怎么切”
 - 相关：[[FreeRTOS 队列唤醒与摇尾操作]]——事件唤醒是任务从阻塞回到就绪的主要通道
 - 相关：[[FreeRTOS 移植：Port 层要注意什么]]——SysTick 的频率和优先级决定了 tick 何时到
-- 相关：[[FreeRTOS 内存管理：heap4、内存池与队列内存]]——空闲任务负责回收，被饿死会"内存泄漏"
+- 相关：[[FreeRTOS 内存管理：heap4、内存池与队列内存]]——空闲任务负责回收，被饿死会“内存泄漏”
 - 相关：[[时钟树怎么读：时钟源、PLL、分频与外设功能时钟]]——tick 的准确性取决于内核时钟
-- 区别：调度笔记回答"调度器的规则是什么"；任务切换回答"规则落地时 CPU 做了哪些动作"。
+- 区别：调度笔记回答“调度器的规则是什么”；任务切换回答“规则落地时 CPU 做了哪些动作”。
 
 ## 还没搞懂的问题
 

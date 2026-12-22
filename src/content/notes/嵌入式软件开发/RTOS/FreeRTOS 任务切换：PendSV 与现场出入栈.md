@@ -10,11 +10,11 @@ source: FreeRTOS Kernel 源码 portable/GCC/ARM_CM4F（port.c、portasm.c、port
 # FreeRTOS 任务切换：PendSV 与现场出入栈
 
 > [!summary] 一句话
-> Cortex-M 上任务用 PSP、异常用 MSP。`portYIELD()` 只是把 ICSR 的 PENDSVSET 置 1，真正的切换在 PendSV（优先级最低的异常）里完成：硬件自动把 8 个寄存器压到任务的 PSP 栈，软件再压 R4–R11（用了 FPU 的任务再加 S16–S31），把栈顶存进 TCB，`vTaskSwitchContext()` 选出下一个任务，再逆序弹出。
+> Cortex-M 上任务用 PSP、异常用 MSP。`portYIELD()` 只是把 ICSR 的 PENDSVSET 置 1，真正的切换在 PendSV（优先级最低的异常）里完成。硬件自动把 8 个寄存器压到任务的 PSP 栈，软件再压 R4–R11（用了 FPU 的任务再加 S16–S31），把栈顶存进 TCB。`vTaskSwitchContext()` 选出下一个任务，再逆序弹出。
 
 ## 为什么重要
 
-- 任务切换是 RTOS 和裸机最本质的区别，也是"偶发 HardFault、浮点结果错乱、栈溢出"这类问题的源头。
+- 任务切换是 RTOS 和裸机最本质的区别，也是“偶发 HardFault、浮点结果错乱、栈溢出”这类问题的源头。
 - 调试 RTOS 问题时，看懂一个任务的栈帧，就知道它被切出去时停在哪、用了多少栈。
 - 移植、栈大小估算、上下文切换耗时评估，都建立在这篇的基础上。
 
@@ -78,15 +78,15 @@ SVC 只在启动第一个任务时用一次（`prvPortStartFirstTask()` 里的 `
   | `0xFFFFFFFD` | 回 Thread 模式，用 PSP（FreeRTOS 的任务就是这种） |
   | bit 4 = 0 | 扩展帧，带 FPU 寄存器 |
 
-- **8 字节对齐**由硬件保证：进入前 SP 不在 8 字节边界上时，硬件垫一个字，并在 xPSR 的 bit 9 记录"垫过"。
+- **8 字节对齐**由硬件保证：进入前 SP 不在 8 字节边界上时，硬件垫一个字，并在 xPSR 的 bit 9 记录“垫过”。
 - **FPU 是惰性压栈**：任务用过 FPU 后，硬件会在栈帧里多留出 S0–S15 和 FPSCR 的位置，但先不真的写，等 ISR 里真用了 FPU 再写。多数中断不碰浮点，省下了这段时间。
-- 这 8 个是"调用者保存"的寄存器。硬件只保它们，是因为异常对被中断的代码必须透明。
+- 这 8 个是“调用者保存”的寄存器。硬件只保它们，是因为异常对被中断的代码必须透明。
 
 ## 3. 软件保存：R4–R11 和 FPU 寄存器
 
-R4–R11 是"被调用者保存"的寄存器，编译器假定它们跨函数调用不变。硬件不压它们，但切换到新任务后新任务会覆盖，所以必须由 PendSV 的软件压：
+R4–R11 是“被调用者保存”的寄存器，编译器假定它们跨函数调用不变。硬件不压它们，但切换到新任务后新任务会覆盖，所以必须由 PendSV 的软件压：
 
-- **压什么**：R4–R11；用了 FPU 的任务（`EXC_RETURN` 的 bit 4 为 0）再加 S16–S31（FPU 里"被调用者保存"的那一半）。
+- **压什么**：R4–R11。用了 FPU 的任务还要压 S16–S31，也就是 FPU 里“被调用者保存”的那一半。判断依据是 `EXC_RETURN` 的 bit 4 为 0。
 - **压到哪**：压在**任务自己的栈**上，紧挨着硬件帧的下方，不是什么全局数组。压完把新的栈顶写回 `pxCurrentTCB->pxTopOfStack`。
 - **不用管的**：MSP（中断栈独立，切换不碰它）、CONTROL（任务保持用 PSP）。
 
@@ -145,9 +145,9 @@ PendSV_Handler
 
 几秒后 n 个 tick 到期，SysTick 把 A 重新挂回就绪链表并请求切换，同样的流程再走一遍，只是方向反过来。
 
-## 5. 第一个任务：栈是"伪造"出来的
+## 5. 第一个任务：栈是“伪造”出来的
 
-新任务从来没被中断过，没有"硬件帧"可弹。所以 `xTaskCreate()` 调用 `pxPortInitialiseStack()` 手工搭一个**长得像被切出过**的栈：
+新任务从来没被中断过，没有“硬件帧”可弹。所以 `xTaskCreate()` 调用 `pxPortInitialiseStack()` 手工搭一个**长得像被切出过**的栈：
 
 ```
 高地址（分配时的栈顶，8 字节对齐）
@@ -162,7 +162,7 @@ PendSV_Handler
 低地址
 ```
 
-然后 PendSV 的后半段对这个栈"恢复"：弹 R4–R11、设 PSP、`bx r14`，硬件弹出 PC 和 xPSR，任务就开始跑了。
+然后 PendSV 的后半段对这个栈“恢复”：弹 R4–R11、设 PSP、`bx r14`，硬件弹出 PC 和 xPSR，任务就开始跑了。
 
 两个容易忽略的初值：
 
@@ -177,15 +177,15 @@ PendSV_Handler
 - 嵌套进来的中断压 MSP，任务的现场在 PSP 栈里，两边互不干扰；中断返回后 PendSV 从断的地方继续。
 - ISR 里 `portYIELD_FROM_ISR()` 只是置 PENDSVSET。ISR 返回时若 PendSV 还挂着，硬件用**尾链**（tail-chaining）直接进 PendSV，省掉一次出栈入栈。
 - **调度器被挂起时**（`vTaskSuspendAll()`），`vTaskSwitchContext()` 不换任务，切换推迟到恢复之后。
-- **在临界区里 yield**，PendSV 被 BASEPRI 挡住，出了临界区才切。看到"yield 没立刻生效"是正常现象。
+- **在临界区里 yield**，PendSV 被 BASEPRI 挡住，出了临界区才切。看到“yield 没立刻生效”是正常现象。
 
 ## 常见坑
 
 - **自己改 port 或初始栈时 Thumb 位没置**：第一个任务一跑就 UsageFault。
 - **栈没 8 字节对齐**：不用 FPU 时可能没事，一开 FPU 或用到 64 位访问就偶发 HardFault。
-- **任务用了浮点却没按 port 的要求声明**（包括 hard-float ABI 下 `printf("%f")` 这种隐式使用）：S16–S31 没保存，浮点结果偶发出错。见 [[FreeRTOS 移植：Port 层要注意什么]]。
+- **任务用了浮点却没按 port 的要求声明**：S16–S31 没保存，浮点结果偶发出错。hard-float ABI 下 `printf("%f")` 这种隐式使用也算。见 [[FreeRTOS 移植：Port 层要注意什么]]。
 - **在任务里把 CONTROL 改回 MSP**：任务和中断共用一个栈，切换时现场全乱。
-- **PendSV 被饿死**：某个高优先级 ISR 一直不停，PendSV 没机会跑，低优先级任务"卡死"但中断看起来正常。
+- **PendSV 被饿死**：某个高优先级 ISR 一直不停，PendSV 没机会跑，低优先级任务“卡死”但中断看起来正常。
 - **在 PendSV 里打断点**：此刻正在切换，调试器显示的调用栈是乱的。看 PSP、R14 和 `pxCurrentTCB->pcTaskName` 更可靠。
 - **栈溢出**：压栈压到了相邻任务的栈或 TCB。heap_4 里相邻任务的栈和 TCB 是紧挨着分配的，见 [[FreeRTOS 内存管理：heap4、内存池与队列内存]]。
 
@@ -198,11 +198,11 @@ PendSV_Handler
 
 ## 与已有知识的联系
 
-- 相关：[[FreeRTOS 移植：Port 层要注意什么]]——PendSV 的优先级为什么必须最低，handler 怎么挂到向量表
+- 相关：FreeRTOS 移植：Port 层要注意什么——PendSV 的优先级为什么必须最低，handler 怎么挂到向量表
 - 相关：[[FreeRTOS 调度过程与调度链表]]——`vTaskSwitchContext()` 是怎么选出下一个任务的
 - 相关：[[C 变量存放在哪里：text data bss 栈与堆]]——MSP 和 PSP 分别在哪、谁用
 - 相关：[[S32K3 上电启动流程：从 SBAF 与 IVT 到 main]]——向量表里的 PendSV_Handler 项必须指向 FreeRTOS 的处理函数
-- 区别：本篇讲"怎么切"；调度笔记讲"切给谁"；移植笔记讲"切换依赖哪些配置才对"。
+- 区别：本篇讲“怎么切”；调度笔记讲“切给谁”；移植笔记讲“切换依赖哪些配置才对”。
 
 ## 还没搞懂的问题
 

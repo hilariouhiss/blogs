@@ -10,7 +10,7 @@ source: AUTOSAR SWS_Mcu、SWS_Port、SWS_Dio、SWS_Spi、SWS_Adc、SWS_Can、SWS
 # MCAL 与 ECU 抽象：从寄存器到标准驱动接口
 
 > [!summary] 一句话
-> MCAL 是 AUTOSAR 里唯一直接碰寄存器的层：它把 Mcu、Port、Dio、Adc、Spi、Can、Fls 这些外设包成标准接口和生成配置，ECU 抽象层再把它们翻译成统一模型（CanIf、IoHwAb、Fee）。上层因此不关心具体芯片，代价是初始化顺序、异步 API 和配置生成带来的复杂度。
+> MCAL 是 AUTOSAR 里唯一直接碰寄存器的层。它把 Mcu、Port、Dio、Adc、Spi、Can、Fls 这些外设包成标准接口和生成配置。ECU 抽象层再把它们翻译成统一模型（CanIf、IoHwAb、Fee）。上层因此不关心具体芯片，代价是初始化顺序、异步 API 和配置生成带来的复杂度。
 
 ## 为什么重要
 
@@ -103,7 +103,7 @@ Can_Write(CanConf_CanHardwareObject_Tx, &pdu);
 
 AUTOSAR 的启动顺序由 EcuM 编排，典型顺序：
 
-```text
+```
 复位 → 启动代码 → EcuM_Init
   → Mcu_Init（时钟源、RAM 段）
   → Mcu_InitClock（PLL）→ 等锁定 → Mcu_DistributePllClock
@@ -141,7 +141,7 @@ NXP 的 RTD 同时提供：
 
 - **用 Dio 配置引脚模式**：Dio 只读写电平，模式归 Port。
 - **Port_Init 早于时钟配置**：引脚复用不生效或行为异常。
-- **异步驱动不推进主函数**：传输永远 BUSY，看起来像“外设挂了”。
+- **异步驱动不推进主函数**：传输会一直停在 BUSY，看起来像“外设挂了”。
 - **在中断回调里调不可重入 API**：随机损坏，难复现。
 - **手改生成配置**：下次生成被覆盖，问题回到起点。
 - **PLL 配置与 RM 不一致**：频率偏差导致波特率、定时全部偏。

@@ -10,13 +10,13 @@ source: FreeRTOS Kernel 源码 portable/MemMang/heap_1.c ~ heap_5.c、queue.c �
 # FreeRTOS 内存管理：heap4、内存池与队列内存
 
 > [!summary] 一句话
-> FreeRTOS 内核自己不 `malloc`，所有对象都经 `pvPortMalloc()` / `vPortFree()`，由 `heap_1`～`heap_5` 之一实现。`heap_4` 是"首次适应 + 相邻空闲块合并"，管的是一块 static 数组 `ucHeap[]`（所以它其实在 `.bss` 里）；队列的控制块和存储区由**一次** `pvPortMalloc()` 分配。运行期不再分配、改用静态创建或固定大小内存池，比"换一个更聪明的堆"可靠得多。
+> FreeRTOS 内核自己不 `malloc`，所有对象都经 `pvPortMalloc()` / `vPortFree()`，由 `heap_1`～`heap_5` 之一实现。`heap_4` 是“首次适应 + 相邻空闲块合并”，管的是一块 static 数组 `ucHeap[]`（所以它其实在 `.bss` 里）；队列的控制块和存储区由**一次** `pvPortMalloc()` 分配。运行期不再分配、改用静态创建或固定大小内存池，比“换一个更聪明的堆”可靠得多。
 
 ## 为什么重要
 
 - 嵌入式里堆的三个老问题——碎片、分配失败、耗时不定——在 RTOS 里会被放大：创建失败可能发生在上线几个月后。
-- 知道每个 RTOS 对象从哪来、占多少，才能做 RAM 预算，也才能定位"运行几天后创建任务失败"。
-- 任务栈在堆里，栈溢出踩到的往往是隔壁任务，症状和"内存分配"完全不像。
+- 知道每个 RTOS 对象从哪来、占多少，才能做 RAM 预算，也才能定位“运行几天后创建任务失败”。
+- 任务栈在堆里，栈溢出踩到的往往是隔壁任务，症状和“内存分配”完全不像。
 
 ## 适用条件
 
@@ -28,7 +28,7 @@ source: FreeRTOS Kernel 源码 portable/MemMang/heap_1.c ~ heap_5.c、queue.c �
 
 | 文件 | 算法 | 能否释放 | 合并相邻空闲块 | 支持不连续内存 | 适用场景 |
 | --- | --- | --- | --- | --- | --- |
-| `heap_1` | 简单数组，只分配不释放 | 否 | — | 否 | 对象在启动时创建完、从不删除（多数安全认证推荐的用法） |
+| `heap_1` | 简单数组，只分配不释放 | 否 | — | 否 | 对象在启动时创建完、之后不再删除（多数安全认证推荐的用法） |
 | `heap_2` | 首次适应 | 是 | **否** | 否 | 遗留，不推荐 |
 | `heap_3` | 包装 C 库的 `malloc` / `free` | 是 | 取决于 C 库 | 取决于 C 库 | 需要和第三方库共用堆 |
 | `heap_4` | 首次适应 + 合并 | 是 | 是 | 否 | **最常用**；一块连续 RAM |
@@ -43,10 +43,11 @@ source: FreeRTOS Kernel 源码 portable/MemMang/heap_1.c ~ heap_5.c、queue.c �
 整个堆是一块 static 数组：
 
 ```c
-static uint8_t ucHeap[ configTOTAL_HEAP_SIZE ] __attribute__( ( aligned( 8 ) ) );
+static uint8_t ucHeap[ configTOTAL_HEAP_SIZE ]
+    __attribute__( ( aligned( 8 ) ) );
 ```
 
-每个块前面有一个头 `BlockLink_t`：指向下一个空闲块的指针 + 块大小（最高位是"已分配"标志）。块头和有效载荷都按 8 字节对齐。
+每个块前面有一个头 `BlockLink_t`：指向下一个空闲块的指针 + 块大小（最高位是“已分配”标志）。块头和有效载荷都按 8 字节对齐。
 
 ### 空闲块链表
 
@@ -65,7 +66,7 @@ static uint8_t ucHeap[ configTOTAL_HEAP_SIZE ] __attribute__( ( aligned( 8 ) ) )
 
 ### 释放：和邻居合并
 
-`vPortFree()` 清掉"已分配"位，然后按地址找到它该插回的位置，检查两边：
+`vPortFree()` 清掉“已分配”位，然后按地址找到它该插回的位置，检查两边：
 
 ```
 前一块末地址 == 本块地址   → 向前合并
@@ -81,13 +82,13 @@ static uint8_t ucHeap[ configTOTAL_HEAP_SIZE ] __attribute__( ( aligned( 8 ) ) )
 分配 D=250：                 [A][ 空闲200 ][C][  D  ][ 空闲 … ]
 ```
 
-现在再要 300 字节：空闲总量（200 + 后面的）也许够，但**最大连续块**不够，分配失败。这就是外部碎片——合并只能解决"邻居恰好也空着"的情况，空闲块之间隔着一个在用的 C 就没办法了。
+现在再要 300 字节：空闲总量（200 + 后面的）也许够，但**最大连续块**不够，分配失败。这就是外部碎片——合并只能解决“邻居恰好也空着”的情况，空闲块之间隔着一个在用的 C 就没办法了。
 
-诱因是**运行期反复分配和释放大小不同的对象**。判断方法：`vPortGetHeapStats()` 里 `xNumberOfFreeBlocks` 持续增长，而 `xSizeOfLargestFreeBlockInBytes` 远小于 `xFreeBytes`，就是碎片化了。
+诱因是**运行期反复分配和释放大小不同的对象**。判断方法：`vPortGetHeapStats()` 里 `xNumberOfFreeBlocks` 持续增长。而 `xSizeOfLargestFreeBlockInBytes` 远小于 `xFreeBytes` 时，就是碎片化了。
 
 ## 3. 队列的内存从哪来
 
-```c
+```
 QueueHandle_t xQueueCreate( UBaseType_t uxQueueLength, UBaseType_t uxItemSize )
   └─ xQueueGenericCreate( uxQueueLength, uxItemSize, queueQUEUE_TYPE_BASE )
        ├─ xQueueSizeInBytes = uxQueueLength * uxItemSize
@@ -120,7 +121,7 @@ QueueHandle_t xQueueCreate( UBaseType_t uxQueueLength, UBaseType_t uxItemSize )
 | 灵活性 | 任意大小 | 每个池一种块大小 |
 | 适用 | 对象在启动时创建完、之后基本不动 | 运行期频繁收发的通信帧、消息 |
 
-FreeRTOS **没有**内存池 API。最常见的做法是"队列 + 预分配块"：队列里放的是块指针。
+FreeRTOS **没有**内存池 API。最常见的做法是“队列 + 预分配块”：队列里放的是块指针。
 
 ```c
 /* 初始化：把每个块的指针放进队列 */
@@ -130,13 +131,15 @@ for ( i = 0; i < N; i++ ) {
 
 /* 申请：从队列拿，可以带超时 */
 uint8_t *buf;
-if ( xQueueReceive( g_pool, &buf, pdMS_TO_TICKS( 10 ) ) == pdTRUE ) { /* 拿到 */ }
+if ( xQueueReceive( g_pool, &buf, pdMS_TO_TICKS( 10 ) ) == pdTRUE ) {
+    /* 拿到 */
+}
 
 /* 释放：放回去 */
 xQueueSend( g_pool, &buf, 0 );
 ```
 
-队列操作本身是线程安全的，所以池也是；但重复释放同一个块不会被检测，需要自己在块里加"在用"标记。
+队列操作本身是线程安全的，所以池也是；但重复释放同一个块不会被检测，需要自己在块里加“在用”标记。
 
 **建议**：RTOS 对象（任务、队列、信号量、定时器）全部在启动阶段创建完，或者干脆全部静态创建；运行期只从固定大小的池里拿。功能安全相关标准一般不允许初始化之后的动态分配，这个习惯也省掉一整类问题。
 
@@ -144,9 +147,9 @@ xQueueSend( g_pool, &buf, 0 );
 
 ### 分配失败
 
-- 返回值：`pvPortMalloc()` → `NULL`；`xTaskCreate()` → `errCOULD_NOT_ALLOCATE_REQUIRED_MEMORY`；`xQueueCreate()` → `NULL`。
+- 返回值：`pvPortMalloc()` → `NULL`。`xTaskCreate()` → `errCOULD_NOT_ALLOCATE_REQUIRED_MEMORY`。`xQueueCreate()` → `NULL`。
 - 钩子：`configUSE_MALLOC_FAILED_HOOK = 1` 后提供 `vApplicationMallocFailedHook()`，分配失败时被调用。
-- 运行期监控：`xPortGetFreeHeapSize()`（当前剩余）、`xPortGetMinimumEverFreeHeapSize()`（历史最低）、`vPortGetHeapStats()`（空闲块数、最大块、成功次数等）。上线前把历史最低值量出来，留足余量。
+- 运行期监控：`xPortGetFreeHeapSize()`（当前剩余）、`xPortGetMinimumEverFreeHeapSize()`（历史最低）。还有 `vPortGetHeapStats()`，给出空闲块数、最大块、成功次数等。上线前把历史最低值量出来，留足余量。
 
 ### 栈溢出检测
 
@@ -171,7 +174,7 @@ xQueueSend( g_pool, &buf, 0 );
 
 - **`xTaskCreate()` 的 `usStackDepth` 单位是字**（`StackType_t`，Cortex-M 上 4 字节）：128 是 512 字节。
 - **`printf` 的栈很深**，带 `%f` 的 newlib 实现可能超过 1 KB。小栈的任务里别直接调。
-- **运行期反复创建 / 删除任务**：产生碎片；而且被删任务的栈要等空闲任务回收，空闲任务被饿死时堆"只减不增"。
+- **运行期反复创建 / 删除任务**：产生碎片；而且被删任务的栈要等空闲任务回收，空闲任务被饿死时堆“只减不增”。
 - **`configTOTAL_HEAP_SIZE` 开太大**：`.bss` 撑爆 RAM，链接报 region overflow，或者挤掉了 MSP 的栈空间。
 - **两个堆**：C 库的 `malloc` 和 `pvPortMalloc` 互不相干。newlib 的 `printf` 第一次调用可能 `malloc` 一块缓冲区，C 库的堆要有空间；不用时可以 `setvbuf( stdout, NULL, _IONBF, 0 )`。
 - **heap_5 跨区分配到不合适的地方**：DMA 缓冲区被分到 DMA 访问不到的区或可缓存区。见 [[片上总线如何工作：AHB、APB、AXI 与等待周期从哪来]] 和 [[volatile 的作用与边界：为什么解决不了缓存一致性]]。
@@ -181,7 +184,7 @@ xQueueSend( g_pool, &buf, 0 );
 ## 如何验证
 
 - map 里搜 `ucHeap`，确认它的大小和所在的 RAM 区。
-- 启动各阶段打印 `xPortGetFreeHeapSize()`，得到"谁用了多少"。
+- 启动各阶段打印 `xPortGetFreeHeapSize()`，得到“谁用了多少”。
 - 跑过最坏用例后调 `vPortGetHeapStats()` 和每个任务的 `uxTaskGetStackHighWaterMark()`。
 - GDB 看某个任务：`pxCurrentTCB->pxStack`（栈底）和 `pxTopOfStack`（当前栈顶）之差就是当前用量。
 
@@ -189,7 +192,7 @@ xQueueSend( g_pool, &buf, 0 );
 
 - 相关：[[C 变量存放在哪里：text data bss 栈与堆]]——`ucHeap` 就在 `.bss`；C 库堆和 FreeRTOS 堆是两回事
 - 相关：[[FreeRTOS 队列唤醒与摇尾操作]]——队列的两条等待链表就住在那次分配来的控制块里
-- 相关：[[FreeRTOS 任务切换：PendSV 与现场出入栈]]——任务栈要为切换帧留出余量
+- 相关：FreeRTOS 任务切换：PendSV 与现场出入栈——任务栈要为切换帧留出余量
 - 相关：[[分散加载与链接文件]]——堆、栈、`.bss` 的边界符号都来自链接脚本
 - 相关：[[如何读 map 文件：确认内存占用并定位占用空间的大户]]——RAM 不够时怎么找大户
 

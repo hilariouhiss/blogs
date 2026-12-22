@@ -1,6 +1,7 @@
 ---
 // 本页目录：只列二级标题，链接用 Astro 生成的标题 id。
-// DOM 里排在正文前面；宽屏时靠 CSS grid 放到右侧，1023px 及以下就是正文上方的一节。
+// 用 <details>：宽屏靠 CSS grid 放到右侧并始终展开，1023px 及以下是正文上方的一节、默认收起
+// （十几条目录在手机上会把正文挤出首屏）。HTML 里写了 open，没有脚本时保持展开。
 
 interface TocHeading {
   depth: number;
@@ -16,8 +17,8 @@ const { headings } = Astro.props;
 ---
 
 {headings.length > 0 && (
-  <aside class="note-toc" data-pagefind-ignore aria-labelledby="toc-h">
-    <p class="t-label" id="toc-h">本页目录</p>
+  <details class="note-toc" data-pagefind-ignore open>
+    <summary class="t-label">本页目录</summary>
     <ol class="note-toc__list">
       {headings.map((heading) => (
         <li class="note-toc__item note-toc__item--h2">
@@ -25,5 +26,48 @@ const { headings } = Astro.props;
         </li>
       ))}
     </ol>
-  </aside>
+  </details>
 )}
+
+<script>
+  // 窄屏收起、宽屏展开；滚动时把当前章节标出来。
+  const toc = document.querySelector('.note-toc') as HTMLDetailsElement | null;
+  if (toc) {
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const sync = () => {
+      toc.open = wide.matches;
+    };
+    sync();
+    wide.addEventListener('change', sync);
+
+    const links = new Map(
+      [...toc.querySelectorAll('a')].map((link) => [link.getAttribute('href')?.slice(1) ?? '', link]),
+    );
+    const headings = [...links.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((heading): heading is HTMLElement => heading !== null);
+
+    // 当前章节：越过导航下沿的最后一个二级标题。每帧最多算一次，十几篇标题的代价可以忽略。
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      let current = headings[0]?.id ?? '';
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > 120) break;
+        current = heading.id;
+      }
+      for (const [key, link] of links) {
+        const on = key === current;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(paint);
+    };
+    paint();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+  }
+</script>

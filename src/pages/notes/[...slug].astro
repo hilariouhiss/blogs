@@ -34,6 +34,18 @@ const backlinks = backlinksOf(entry.id, index.links, index.drafts, index.order).
   };
 });
 
+// 上下篇：按领域地图的阅读顺序（site-index 的 order），草稿跳过。
+const reading = index.order.filter((id) => !index.drafts.has(id));
+const at = reading.indexOf(entry.id);
+const neighbour = (id: string | undefined) => {
+  const note = id === undefined ? undefined : index.noteById.get(id);
+  return note === undefined
+    ? undefined
+    : { title: note.title, href: `${import.meta.env.BASE_URL}notes/${note.id}/` };
+};
+const prev = at > 0 ? neighbour(reading[at - 1]) : undefined;
+const next = at >= 0 && at < reading.length - 1 ? neighbour(reading[at + 1]) : undefined;
+
 // 字数按去掉空白后的字符数算（与原型的信息行一致）。
 const words = [...(entry.body ?? '').replace(/\s/g, '')].length;
 const desc = domain ? `${title}：${domain} 主题的嵌入式笔记。` : `${title}：非易失的嵌入式笔记。`;
@@ -53,6 +65,8 @@ const desc = domain ? `${title}：${domain} 主题的嵌入式笔记。` : `${ti
   draft={draft}
   headings={headings.filter((heading) => heading.depth === 2)}
   backlinks={backlinks}
+  prev={prev}
+  next={next}
 >
   <Content />
 </Reading>

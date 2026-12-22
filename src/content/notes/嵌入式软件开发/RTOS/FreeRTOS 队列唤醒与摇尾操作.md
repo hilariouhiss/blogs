@@ -10,15 +10,15 @@ source: FreeRTOS Kernel 源码 queue.c（xQueueGenericSend、xQueueReceive、prv
 # FreeRTOS 队列唤醒与摇尾操作
 
 > [!summary] 一句话
-> 任务阻塞在队列上时同时挂在两条链表——队列的等待链表（按优先级排序）和延时链表（管超时）。发送成功时 `xTaskRemoveFromEventList()` 把等待者摘下来、再挂到就绪链表（调度器挂起时先挂到 `xPendingReadyList`），只有它的优先级更高才请求切换。"摇尾操作"不是 FreeRTOS 的正式术语，指的就是这一串"摘链—挂链"。
+> 任务阻塞在队列上时同时挂在两条链表。一条是队列的等待链表（按优先级排序），另一条是延时链表（管超时）。发送成功时 `xTaskRemoveFromEventList()` 把等待者摘下来、再挂到就绪链表（调度器挂起时先挂到 `xPendingReadyList`），只有它的优先级更高才请求切换。“摇尾操作”不是 FreeRTOS 的正式术语，指的就是这一串“摘链—挂链”。
 
-> [!note] 关于"摇尾操作"这个词
+> [!note] 关于“摇尾操作”这个词
 > 它不是 FreeRTOS 源码或官方文档里的名字，中文资料里也没有统一的出处。这篇按它描述的现象（把任务从链表移除再插入）对应到源码里的 `xTaskRemoveFromEventList()`。如果你是在某本书或课程里看到这个词，以那边的说法为准，再回来核对机制是否一致。
 
 ## 为什么重要
 
 - 队列是 FreeRTOS 任务间通信的基础设施：信号量、互斥量、邮箱都建立在它之上，事件组和任务通知是它的变体。
-- 看懂它才能解释：优先级反转、"中断到任务的延迟偶尔多 1 ms"、`FromISR` 为什么非要一个 `pxHigherPriorityTaskWoken`。
+- 看懂它才能解释：优先级反转、“中断到任务的延迟偶尔多 1 ms”、`FromISR` 为什么非要一个 `pxHigherPriorityTaskWoken`。
 - 这是读 FreeRTOS 源码里最难啃的一段，啃下来之后其它 IPC 机制都是重复。
 
 ## 适用条件
@@ -59,7 +59,9 @@ vTaskPlaceOnEventList( &pxQueue->xTasksWaitingToReceive, xTicksToWait );
 
 1. `uxListRemove( &pxCurrentTCB->xStateListItem )`——从就绪链表摘下。
 2. `prvAddCurrentTaskToDelayedList()`——挂到延时链表，按唤醒时刻升序。
-3. `vListInsert( pxEventList, &pxCurrentTCB->xEventListItem )`——挂到队列的等待链表，排序键是 `configMAX_PRIORITIES - uxPriority`（优先级越高键越小，排得越靠前）。
+3. `vListInsert( pxEventList, &pxCurrentTCB->xEventListItem )`——挂到队列的等待链表。排序键是 `configMAX_PRIORITIES - uxPriority`，优先级越高键越小，排得越靠前。
+
+下面是任务被挂上这两条链表之后的样子：
 
 ```
                  ┌──────────────────── TCB ────────────────────┐
@@ -70,14 +72,15 @@ vTaskPlaceOnEventList( &pxQueue->xTasksWaitingToReceive, xTicksToWait );
 
 发送端阻塞（队列满）是对称的：挂到 `xTasksWaitingToSend`。永久等待（`portMAX_DELAY` 且 `INCLUDE_vTaskSuspend = 1`）的任务不进延时链表，只进事件链表。
 
-## 3. 唤醒：摘链再挂链（所谓"摇尾操作"）
+## 3. 唤醒：摘链再挂链（所谓“摇尾操作”）
 
 `xQueueGenericSend()` 把数据拷进队列后：
 
 ```c
 if( listLIST_IS_EMPTY( &( pxQueue->xTasksWaitingToReceive ) ) == pdFALSE )
 {
-    if( xTaskRemoveFromEventList( &( pxQueue->xTasksWaitingToReceive ) ) != pdFALSE )
+    if( xTaskRemoveFromEventList( &( pxQueue->xTasksWaitingToReceive ) )
+        != pdFALSE )
     {
         queueYIELD_IF_USING_PREEMPTION();     /* 被唤醒者优先级更高才走到这里 */
     }
@@ -107,18 +110,19 @@ BaseType_t xTaskRemoveFromEventList( const List_t * const pxEventList )
     else
     {
         /* 调度器挂起中：先挂在待就绪链表上，等 xTaskResumeAll() 处理 */
-        vListInsertEnd( &( xPendingReadyList ), &( pxUnblockedTCB->xEventListItem ) );
+        vListInsertEnd( &( xPendingReadyList ),
+                        &( pxUnblockedTCB->xEventListItem ) );
     }
     return xReturn;
 }
 ```
 
-**为什么要"先摘再挂"**：链表项是嵌在 TCB 里的节点（侵入式链表），同一个节点同一时刻只能在一条链表上。而"状态"和"等的事件"分给了两个节点，是为了让超时和事件两条路径都能找到这个任务——谁先到谁摘，另一边看到节点已经不在自己链表上，就知道不用重复处理。超时那条路径是对称的：tick 扫到到期的任务，把它从延时链表和事件链表都摘下，再挂到就绪链表。
+**为什么要“先摘再挂”**：链表项是嵌在 TCB 里的节点（侵入式链表），同一个节点同一时刻只能在一条链表上。而“状态”和“等的事件”分给了两个节点，是为了让超时和事件两条路径都能找到这个任务——谁先到谁摘，另一边看到节点已经不在自己链表上，就知道不用重复处理。超时那条路径是对称的：tick 扫到到期的任务，把它从延时链表和事件链表都摘下，再挂到就绪链表。
 
 ### 唤醒顺序怎么保证
 
 - **高优先级先**：事件链表按优先级排好序，队首就是最高的。
-- **同优先级先来先得**：`vListInsert` 把新节点插在所有"键值不大于自己"的节点之后，同优先级按进入顺序排。
+- **同优先级先来先得**：`vListInsert` 把新节点插在所有“键值不大于自己”的节点之后，同优先级按进入顺序排。
 - **被唤醒后不会立刻抢同优先级任务的 CPU**：它挂在就绪链表尾，要等当前任务的时间片到期或阻塞。
 
 ### 发送成功后要不要立刻切换
@@ -137,18 +141,21 @@ BaseType_t xTaskRemoveFromEventList( const List_t * const pxEventList )
 | 请求切换 | 内部直接 `portYIELD_WITHIN_API()` | 内核**不**切换，只把 `*pxHigherPriorityTaskWoken` 置为 `pdTRUE` |
 | 可调用的中断优先级 | — | 必须在数值上不低于 `configMAX_SYSCALL_INTERRUPT_PRIORITY` |
 
-**为什么 ISR 里不直接切换**：一个 ISR 可能调好几次 `...FromISR`，每次都挂起 PendSV 没有必要。内核只报告"有更高优先级任务被唤醒了"，由 ISR 在最后一刻统一决定：
+**为什么 ISR 里不直接切换**：一个 ISR 可能调好几次 `...FromISR`，每次都挂起 PendSV 没有必要。内核只报告“有更高优先级任务被唤醒了”，由 ISR 在最后一刻统一决定：
 
 ```c
 void UART_ISR( void )
 {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
-    xQueueSendFromISR( g_rxq, &byte, &xHigherPriorityTaskWoken );   /* 必须初始化为 pdFALSE */
-    xQueueSendFromISR( g_rxq, &byte2, &xHigherPriorityTaskWoken );  /* 同一个变量可以累积 */
+    xQueueSendFromISR( g_rxq, &byte, &xHigherPriorityTaskWoken );
+    /* 必须初始化为 pdFALSE */
+    xQueueSendFromISR( g_rxq, &byte2, &xHigherPriorityTaskWoken );
+    /* 同一个变量可以累积 */
     /* ... 其它工作 ... */
 
-    portYIELD_FROM_ISR( xHigherPriorityTaskWoken );                  /* 末尾只切一次 */
+    portYIELD_FROM_ISR( xHigherPriorityTaskWoken );
+    /* 末尾只切一次 */
 }
 ```
 
@@ -166,14 +173,14 @@ void UART_ISR( void )
 | 典型用途 | 任务间传数据 | ISR → 任务同步、资源计数 | 保护共享资源 | 多条件组合、广播 | 轻量点对点同步 |
 
 - **信号量和互斥量就是存储区为 0 的队列**：`xSemaphoreCreateBinary()` 内部调的是 `xQueueGenericCreate( 1, 0, ... )`。
-- **事件组是广播**：`xEventGroupSetBits()` 遍历等待链表，把所有"等的 bit 已经凑齐"的任务都唤醒。队列和信号量永远只唤醒一个。
+- **事件组是广播**：`xEventGroupSetBits()` 遍历等待链表，把所有“等的 bit 已经凑齐”的任务都唤醒。队列和信号量一次只唤醒一个。
 - **任务通知快在哪**：不经链表、不拷贝数据，直接改目标 TCB 里的 `ulNotifiedValue` 和 `ucNotifyState`。限制是只能点对点、只有一个 32 位值（缓冲不了多个数据）、不能广播。
 
 ## 常见坑
 
-- **ISR 末尾忘了 `portYIELD_FROM_ISR()`**：被唤醒的任务要等到下一个 tick 才跑。现象是"中断到任务的延迟偶尔多 1 ms"。
+- **ISR 末尾忘了 `portYIELD_FROM_ISR()`**：被唤醒的任务要等到下一个 tick 才跑。现象是“中断到任务的延迟偶尔多 1 ms”。
 - **`pxHigherPriorityTaskWoken` 没初始化为 `pdFALSE`**：栈上的随机值，行为不定。
-- **在优先级高于 `configMAX_SYSCALL_INTERRUPT_PRIORITY` 的中断里调了 API**：开了 `configASSERT` 会停在 `vPortValidateInterruptPriority()`，没开则静默破坏内核数据。
+- **在优先级高于 `configMAX_SYSCALL_INTERRUPT_PRIORITY` 的中断里调了 API**。开了 `configASSERT` 会停在 `vPortValidateInterruptPriority()`；没开则静默破坏内核数据。
 - **用二值信号量做互斥**：没有优先级继承，会发生优先级反转。互斥要用 `xSemaphoreCreateMutex()`。
 - **以为队列是广播**：多个任务等同一个队列，一条数据只被其中一个拿走。
 - **ISR 里 `xQueueSendFromISR` 返回 `errQUEUE_FULL`**：数据就丢了，没有任何记录。必须检查返回值并计数。
@@ -190,16 +197,16 @@ void UART_ISR( void )
 
 ## 与已有知识的联系
 
-- 相关：[[FreeRTOS 调度过程与调度链表]]——"挂到就绪链表"之后的事：怎么被选中、怎么轮转
+- 相关：[[FreeRTOS 调度过程与调度链表]]——“挂到就绪链表”之后的事：怎么被选中、怎么轮转
 - 相关：[[FreeRTOS 任务切换：PendSV 与现场出入栈]]——`queueYIELD_IF_USING_PREEMPTION()` 最终落到 PendSV
 - 相关：[[FreeRTOS 内存管理：heap4、内存池与队列内存]]——队列的控制块和存储区从哪来
-- 相关：[[FreeRTOS 移植：Port 层要注意什么]]——`configMAX_SYSCALL_INTERRUPT_PRIORITY` 的含义
+- 相关：FreeRTOS 移植：Port 层要注意什么——`configMAX_SYSCALL_INTERRUPT_PRIORITY` 的含义
 - 相关：[[volatile 的作用与边界：为什么解决不了缓存一致性]]——用队列同步之后，数据不需要 volatile
-- 区别：队列传数据、信号量传"发生了"、互斥量传"谁在用"、事件组传"哪几件发生了"、通知是"直接戳某个任务"。
+- 区别：队列传数据、信号量传“发生了”、互斥量传“谁在用”、事件组传“哪几件发生了”、通知是“直接戳某个任务”。
 
 ## 还没搞懂的问题
 
-- [ ] "摇尾操作"这个词的原始出处是哪份资料？它的描述和本篇的 `xTaskRemoveFromEventList()` 是否完全对应？
+- [ ] “摇尾操作”这个词的原始出处是哪份资料？它的描述和本篇的 `xTaskRemoveFromEventList()` 是否完全对应？
 - [ ] 我们工程里有多少 ISR 用了 `...FromISR`？有没有漏掉 `portYIELD_FROM_ISR` 的？
 - [ ] 有没有用二值信号量做互斥的地方？实测有没有优先级反转？
 

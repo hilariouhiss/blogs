@@ -11,6 +11,7 @@ import { checkTagSlugs, frontmatterTags } from './src/lib/content/tags.ts';
 import { callouts } from './src/remark/callouts.ts';
 import { fenceKind } from './src/remark/fence-kind.ts';
 import { stripFirstH1, stripTaskCheckboxes } from './src/remark/strip-h1.ts';
+import { tables } from './src/remark/tables.ts';
 import { wikilinks } from './src/remark/wikilinks.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -169,11 +170,12 @@ export default defineConfig({
         stripFirstH1,
         stripTaskCheckboxes,
       ],
-      rehypePlugins: [fenceKind],
+      rehypePlugins: [fenceKind, tables],
       // 正文里成对的 ASCII 引号保持原样；中文里被换成 ”…” 不是设计稿的样子。
       smartypants: false,
     }),
-    shikiConfig: { theme: 'github-light' },
+    // 深色模式跟着系统走：shiki 给两套主题，深色下由 site.css 换用 --shiki-dark 变量。
+    shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
     // 没标语言的代码块留给 fenceKind 分类；否则 shiki 会把它们当 plaintext 高亮，
     // 生成的 <pre> 已经有 shiki 类名，就没法再加 code--diagram 了。
     syntaxHighlight: { type: 'shiki', excludeLangs: ['plaintext'] },

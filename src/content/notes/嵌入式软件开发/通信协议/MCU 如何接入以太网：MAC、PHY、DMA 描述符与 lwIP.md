@@ -10,12 +10,12 @@ source: IEEE 802.3（帧格式、MII / RMII、MDIO 管理接口）；lwIP 文档
 # MCU 如何接入以太网：MAC、PHY、DMA 描述符与 lwIP
 
 > [!summary] 一句话
-> MCU 上的以太网由四层组成：PHY（物理层收发，经 MII / RMII 数据接口和 MDIO 管理总线连接）、MAC（帧封装、地址过滤、CRC）、DMA 描述符环（零拷贝收发）和协议栈（通常是 lwIP）。S32K3 主流型号没有 100M 以太网 MAC，要用 SPI 接口的以太网控制器（W5500 这类），或者选带 MAC 的型号——所以这篇先讲通用原理，再回答"S32K3 怎么选"。
+> MCU 上的以太网由四层组成：PHY（物理层收发，经 MII / RMII 数据接口和 MDIO 管理总线连接）、MAC（帧封装、地址过滤、CRC）、DMA 描述符环（零拷贝收发）和协议栈（通常是 lwIP）。S32K3 主流型号没有 100M 以太网 MAC，要用 SPI 接口的以太网控制器（W5500 这类），或者选带 MAC 的型号——所以这篇先讲通用原理，再回答“S32K3 怎么选”。
 
 ## 为什么重要
 
 - 固件推送、视频、日志上传这类大流量场景，串口和 CAN 都不够快，只有以太网或 USB。
-- 带以太网的固件里，"ping 不通""偶发丢包""跑一会儿就死"的问题几乎都出在 DMA 缓冲区、Cache 一致性和内存池三处。
+- 带以太网的固件里，“ping 不通”“偶发丢包”“跑一会儿就死”的问题几乎都出在 DMA 缓冲区、Cache 一致性和内存池三处。
 - 选型阶段如果没搞清芯片有没有 MAC，硬件板子画完才发现要外加器件。
 
 ## 适用条件
@@ -25,6 +25,8 @@ source: IEEE 802.3（帧格式、MII / RMII、MDIO 管理接口）；lwIP 文档
 - S32K3 的选型结论见第 5 节，以具体型号的数据手册为准
 
 ## 1. 以太网帧长什么样
+
+以太网帧从物理层到 FCS 的字段顺序如下：
 
 ```
 前导码 │ SFD │ 目的 MAC │ 源 MAC │ 类型 │ 负载（46～1500 字节）│ FCS │ 帧间隔
@@ -38,6 +40,8 @@ source: IEEE 802.3（帧格式、MII / RMII、MDIO 管理接口）；lwIP 文档
 - **FCS**：帧尾 4 字节 CRC，由 MAC 自动生成和校验，软件不用管。
 
 ## 2. 四层分工
+
+四层之间的连接关系如下：
 
 ```
 应用 ─ lwIP（TCP / IP / UDP / DHCP / DNS …）
@@ -57,7 +61,7 @@ MAC 驱动 ─ DMA 描述符环 ─► MAC ─ MII / RMII ─► PHY ─ 网络�
 ### MAC
 
 - **地址过滤**：混杂模式（全收）、哈希过滤（组播）、精确匹配（自己的地址和广播）。驱动初始化时要把自己的 MAC 地址写进去。
-- **MII / RMII**：MAC 和 PHY 之间的数据接口。MII 是 4 位数据加 25 MHz 时钟；RMII 是 2 位数据加 50 MHz 参考时钟，引脚更少，最常用。**RMII 的 50 MHz 时钟由谁提供（MAC 输出还是外部晶振）必须和硬件设计一致**，否则链路根本起不来。
+- **MII / RMII**：MAC 和 PHY 之间的数据接口。MII 是 4 位数据加 25 MHz 时钟；RMII 是 2 位数据加 50 MHz 参考时钟，引脚更少，最常用。**RMII 的 50 MHz 时钟由谁提供必须和硬件设计一致**（MAC 输出还是外部晶振），否则链路根本起不来。
 - **MDIO / MDC**：读写 PHY 寄存器的管理总线，两根线。IEEE 802.3 规定了寄存器 0～6 的含义（控制、状态、PHY 标识、自协商）。PHY 芯片的地址通常是 0 或 1，由硬件引脚决定。
 
 ### DMA 描述符环
@@ -66,7 +70,8 @@ MAC 不直接访问协议栈的数据结构，而是通过一组**描述符**：
 
 ```c
 typedef struct {
-    uint32_t status;      /* OWN 位：谁拥有这个缓冲区（CPU 还是 DMA）、长度、错误标志 */
+    uint32_t status;      /* OWN 位：谁拥有这个缓冲区（CPU 还是 DMA）、
+                             长度、错误标志 */
     uint32_t size;
     uint8_t *buffer;      /* 指向实际的帧缓冲区 */
     struct desc *next;    /* 环里的下一个 */
@@ -88,14 +93,14 @@ typedef struct {
 
 移植要做的三件事：
 
-1. **实现 `ethernetif.c`**：`low_level_init()`（初始化 MAC、PHY、DMA）、`low_level_output()`（发一个 pbuf）、接收中断里把 pbuf 交给 `netif->input()`（通常是 `tcpip_input`）。
+1. **实现 `ethernetif.c`**：包括 `low_level_init()`（初始化 MAC、PHY、DMA）和 `low_level_output()`（发一个 pbuf）。接收中断里把 pbuf 交给 `netif->input()`（通常是 `tcpip_input`）。
 2. **配置 `lwipopts.h`**：内存池大小（`MEM_SIZE`、`PBUF_POOL_SIZE`）、TCP 窗口（`TCP_WND`、`TCP_MSS`）、线程与超时配置。
 3. **实现 `sys_arch`**：用 FreeRTOS 的队列、信号量、任务实现 lwIP 需要的 `sys_mbox_*`、`sys_sem_*`、`sys_thread_new`。
 
 规矩：
 
 - **中断里只能做最少的事**：把 pbuf 投递给 `tcpip_thread`，不能在中断里调用 lwIP 的 API（除了文档允许的几个）。
-- 收到的 pbuf 用完必须 `pbuf_free()`，忘了就是内存池慢慢耗尽，最后"跑一会儿就死"。
+- 收到的 pbuf 用完必须 `pbuf_free()`，忘了就是内存池慢慢耗尽，最后“跑一会儿就死”。
 
 ## 4. 典型问题与排查顺序
 
@@ -120,7 +125,7 @@ Cortex-M7 这类带 Cache 的内核上，DMA 直接读写 RAM，CPU 看到的是
 
 | 方案 | 带宽 | 协议栈在哪 | 说明 |
 | --- | --- | --- | --- |
-| SPI 以太网控制器，带硬件协议栈（W5500 一类） | 受 SPI 速率限制，通常几 Mbps 量级 | 芯片内（提供 socket 接口） | S32K3 上最常见的"加以太网"办法；硬件 socket 数量有限，缓冲区要分给各 socket |
+| SPI 以太网控制器，带硬件协议栈（W5500 一类） | 受 SPI 速率限制，通常几 Mbps 量级 | 芯片内（提供 socket 接口） | S32K3 上最常见的“加以太网”办法；硬件 socket 数量有限，缓冲区要分给各 socket |
 | SPI 以太网控制器，只有 MAC + PHY（ENC28J60 一类） | 10 Mbps 的物理层，实际受 SPI 限制 | MCU 里（lwIP） | 省了协议栈芯片，但 MCU 要跑 lwIP |
 | USB 以太网（RNDIS / ECM） | USB 全速的量级 | 视实现 | 主要用于和 PC 直连 |
 | 带以太网 MAC 的型号（S32G、i.MX 等其他系列） | 100M / 1G | MCU 里（lwIP） | 需要真正的高速以太网时，选型阶段就换系列 |
@@ -154,13 +159,13 @@ Cortex-M7 这类带 Cache 的内核上，DMA 直接读写 RAM，CPU 看到的是
 
 ## 与已有知识的联系
 
-- 相关：[[volatile 的作用与边界：为什么解决不了缓存一致性]]——描述符和缓冲区的 Cache 问题
+- 相关：volatile 的作用与边界：为什么解决不了缓存一致性——描述符和缓冲区的 Cache 问题
 - 相关：[[FreeRTOS 内存管理：heap4、内存池与队列内存]]——lwIP 有自己的内存池，和 RTOS 的堆是两回事
-- 相关：[[SPI 如何工作：CPOL 与 CPHA 四种模式、片选时序与 DMA 传输]]——SPI 以太网控制器的接口
+- 相关：SPI 如何工作：CPOL 与 CPHA 四种模式、片选时序与 DMA 传输——SPI 以太网控制器的接口
 - 相关：[[片上总线如何工作：AHB、APB、AXI 与等待周期从哪来]]——以太网 DMA 是总线上的大户
 - 相关：[[OTA 断电续传的设计]]——以太网上的 HTTP Range 续传
 - 相关：[[电源与复位如何工作：BOR、低功耗模式与复位原因]]——PHY 的上电和复位时序
-- 区别：前四篇讲的是 MCU 内部的外设；以太网的难点在"多一层协议栈"和"高带宽带来的系统级问题"。
+- 区别：前四篇讲的是 MCU 内部的外设；以太网的难点在“多一层协议栈”和“高带宽带来的系统级问题”。
 
 ## 还没搞懂的问题
 

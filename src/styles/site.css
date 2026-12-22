@@ -16,9 +16,14 @@
   --line: color-mix(in oklab, var(--ink) 11%, transparent);
   --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
 
-  /* 字体：正文与标题用霞鹜文楷，代码用 Maple Mono（自托管子集，见 public/fonts） */
+  /* 抬起一层的东西（代码块、提示框、输入框、卡片）：浅色是白，深色是反色地面 */
+  --paper: #fff;
+  --warn: #b45309; --danger: #b91c1c;
+  color-scheme: light dark;
+
+  /* 字体：标题用霞鹜文楷（自托管子集，见 public/fonts），正文用系统黑体，代码用 Maple Mono */
   --font-display: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --font-text: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-text: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
   --font-mono: "Maple Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Microsoft YaHei", monospace;
 
   /* 间距：4/8 的刻度 */
@@ -52,6 +57,20 @@
 @media (min-width: 1280px) { :root { --gut: 80px; } }
 @media (max-width: 639px) { :root { --nav: 56px; --gutter: 12px; } }
 
+/* 深色：跟随系统。地面与文字用反色那一组（页脚原本就用它），抬起一层的东西用 --paper。 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-bg: #0b0c0e; --p-surface: #17181a; --p-ink: #eef0f3; --p-muted: #8e8f92;
+    --p-accent: #eef0f3; --p-accent-ink: #0b0c0e; --p-action: #eef0f3; --p-action-ink: #0b0c0e;
+    --paper: #24292e;   /* 与 shiki 的 github-dark 背景一致，高亮块和未标语言的块同色 */
+    --warn: #f59e0b; --danger: #f87171;
+  }
+  /* 页脚在深色里与页面同色会看不见，抬到反色地面那一层 */
+  .footer { --bg: var(--p-inv-surface); }
+  /* shiki 双主题：深色下换用 github-dark 的颜色变量 */
+  .shiki, .shiki span { color: var(--shiki-dark) !important; background-color: var(--shiki-dark-bg) !important; }
+}
+
 /* ---------------------------------------------------------------- 2. 基础排版 */
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -64,9 +83,10 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 var(--t-body)/1.9 var(--font-text);   /* 霞鹜文楷 16px 偏小，正文按 18px / 1.9 排 */
+  font: 400 var(--t-body)/1.9 var(--font-text);   /* 正文 18px / 1.9 */
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  text-spacing-trim: normal;   /* 行首行尾与连续的全角标点收紧（clreq 6.3.2）；不支持的浏览器照旧 */
   overflow-x: clip;
 }
 
@@ -94,6 +114,7 @@ h2 { font-size: var(--t-h2); line-height: 1.1; }
 h3 { font-size: var(--t-h3); line-height: 1.2; }
 
 code, kbd, samp, pre { font-family: var(--font-mono); }
+pre { text-spacing-trim: space-all; }   /* 字符画里的全角标点不挤压，否则图会歪 */
 
 :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 2px; }
 ::selection { background: color-mix(in oklab, var(--accent) 30%, transparent); }
@@ -297,7 +318,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .prose > * + * { margin-top: var(--s-5); }
 .prose a {
   text-decoration: underline; text-underline-offset: 4px;
-  text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  text-decoration-color: color-mix(in oklab, var(--accent) 70%, transparent);   /* 下划线与底色 ≥3:1（1.4.11） */
 }
 .prose a:hover, .prose a:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 
@@ -337,7 +358,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   margin: var(--s-5) 0 0;
   font-size: var(--t-small); color: var(--muted);
 }
-.note-meta__k { margin-right: 6px; color: color-mix(in oklab, var(--muted) 70%, transparent); }
+.note-meta__k { margin-right: 6px; color: var(--muted); }   /* 原来 70% 的透明度只有 2.88:1，14px 小字要 4.5:1 */
 .note-draft {
   display: inline-flex; align-items: center; padding: 1px 10px;
   border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent); border-radius: var(--r-btn);
@@ -367,12 +388,19 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   font-size: 14px; line-height: 1.5; color: var(--muted); text-decoration: none;
 }
 .note-toc__item a:hover, .note-toc__item a:focus-visible { color: var(--ink); border-color: var(--accent); }
+.note-toc__item a.is-active { color: var(--ink); border-color: var(--accent); }
+.note-toc > summary { cursor: pointer; }
+@media (min-width: 1024px) {
+  /* 宽屏的目录不折叠：标题只是标签，点不开也关不掉 */
+  .note-toc > summary { cursor: default; pointer-events: none; list-style: none; }
+  .note-toc > summary::-webkit-details-marker { display: none; }
+}
 
 /* 正文：标题、列表、代码、表格、引用 */
 .note-prose > :first-child { margin-top: 0; }
 .note-prose h2 { margin: var(--s-9) 0 var(--s-4); font-size: clamp(25px, 1.5vw + 18px, 33px); line-height: 1.35; }
 .note-prose h3 { margin: var(--s-7) 0 var(--s-3); font-size: var(--t-h3); line-height: 1.4; }
-.note-prose p { margin: 0 0 var(--s-4); }
+.note-prose p { margin: 0 0 var(--s-5); }   /* 段间距 24px（原来 16px）；1.4.8（AAA）建议 ≥1.5 倍行高 ≈51px，24px 是不把页面撑太长的折中 */
 .note-prose ul, .note-prose ol { margin: 0 0 var(--s-5); padding-left: 1.4em; }
 .note-prose ul { list-style: disc; }
 .note-prose ol { list-style: decimal; }
@@ -383,26 +411,29 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .note-prose strong { font-weight: 500; }
 .note-prose :not(pre) > code {
   padding: 1px 6px; border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
-  border-radius: var(--r-sm); background: #fff; font-size: .9em;
+  border-radius: var(--r-sm); background: var(--paper); font-size: .9em;
 }
 .note-prose pre {
   margin: 0 0 var(--s-5); padding: var(--s-4) var(--s-5);
   border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent); border-radius: 10px;
-  background: #fff;
-  font: 400 13px/1.75 var(--font-mono); overflow-x: auto;
+  background: var(--paper);
+  font: 400 14px/1.75 var(--font-mono); overflow-x: auto;
 }
 .note-prose pre code { padding: 0; border: 0; background: none; font: inherit; white-space: pre; }
 .note-prose pre.code { line-height: 1.6; }               /* 没标语言的普通代码块 */
 .note-prose pre.code--diagram { line-height: 1.15; padding: var(--s-4); }   /* 字符画 */
 .note-prose table { width: 100%; margin: 0 0 var(--s-5); border-collapse: collapse; font-size: 15px; line-height: 1.6; }
-.note-prose th, .note-prose td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.note-prose th, .note-prose td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .note-prose th { font-weight: 500; white-space: nowrap; }
+/* 表格外层（src/remark/tables.ts 包出来的）：只有它横向滚动，页面不被撑宽 */
+.note-table { overflow-x: auto; margin: 0 0 var(--s-5); }
+.note-table table { margin: 0; }
 .note-prose blockquote { margin: 0 0 var(--s-5); padding-left: var(--s-5); border-left: 2px solid var(--line); color: var(--muted); }
 
 /* 提示框：一句话是白底、左侧一条钴蓝；warning / danger 用暖红 */
 .callout {
   margin: 0 0 var(--s-5); padding: var(--s-4) var(--s-5); max-width: 46em;
-  background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--accent);
   border-radius: var(--r-sm);
 }
 .callout > :last-child { margin-bottom: 0; }
@@ -411,8 +442,8 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   margin: 0 0 var(--s-2) !important; font-size: 13px !important; line-height: 1.2 !important;
   letter-spacing: .06em; color: var(--muted);
 }
-.callout--warning, .callout--caution { border-left-color: #b45309; }
-.callout--danger { border-left-color: #b91c1c; }
+.callout--warning, .callout--caution { border-left-color: var(--warn); }
+.callout--danger { border-left-color: var(--danger); }
 
 /* 反向链接 */
 .note-backlinks { margin-top: var(--s-10); padding-top: var(--s-7); border-top: 1px solid var(--line); }
@@ -423,7 +454,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 /* 来源：正文之后的一行小字 */
 .note-source { margin-top: var(--s-8); }
 .note-source p { max-width: 720px; font-size: var(--t-small); line-height: 1.6; color: var(--muted); }
-.note-source__k { margin-right: 6px; color: color-mix(in oklab, var(--muted) 70%, transparent); }
+.note-source__k { margin-right: 6px; color: var(--muted); }
 
 @media (max-width: 1023px) {
   .note-body { display: flex; flex-direction: column; gap: var(--s-7); margin-top: var(--s-7); }
@@ -447,7 +478,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .list-filter label { font-size: var(--t-small); font-weight: 500; color: var(--ink); }
 .list-filter input {
   width: 100%; max-width: 520px; height: 48px; padding: 0 var(--s-4);
-  font: 400 16px/1 var(--font-text); color: var(--ink); background: #fff;
+  font: 400 16px/1 var(--font-text); color: var(--ink); background: var(--paper);
   border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); border-radius: var(--r-sm);
 }
 .list-filter input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
@@ -515,7 +546,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .hero-search__row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .hero-search input {
   flex: 1 1 200px; min-width: 0; height: 48px; padding: 0 var(--s-4);
-  font: 400 16px/1 var(--font-text); color: var(--ink); background: #fff;
+  font: 400 16px/1 var(--font-text); color: var(--ink); background: var(--paper);
   border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); border-radius: var(--r-sm);
 }
 .hero-search input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
@@ -535,7 +566,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .kb-window {
   position: absolute; left: 40px; top: 40px; right: -48px; bottom: -64px;
   display: flex; flex-direction: column; min-height: 0; text-align: left;
-  background: #fff; color: var(--ink);
+  background: var(--paper); color: var(--ink);
   border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: 12px;
   font: 400 14px/1.5 var(--font-text);
 }
@@ -569,7 +600,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 }
 .kb-row__t { font-weight: 500; font-size: 15px; line-height: 1.45; }
 .kb-row__s {
-  font-size: 13px; line-height: 1.55; color: #3f454e;
+  font-size: 13px; line-height: 1.55; color: color-mix(in oklab, var(--ink) 80%, var(--bg));
   /* 两行封顶：六条结果要在一屏窗口里排得下（片段也短了，见 search.ts 的 excerptLength）。 */
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
@@ -635,7 +666,7 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 .map-ring--inner { fill: color-mix(in oklab, var(--ink) 3%, transparent); }
 .map-spoke { stroke: color-mix(in oklab, var(--accent) 45%, transparent); stroke-width: 1.2; }
 .map-hub { fill: var(--ink); }
-.map-node { fill: #fff; stroke: color-mix(in oklab, var(--ink) 16%, transparent); stroke-width: 1; }
+.map-node { fill: var(--paper); stroke: color-mix(in oklab, var(--ink) 16%, transparent); stroke-width: 1; }
 .map-node.is-on { stroke: color-mix(in oklab, var(--accent) 55%, transparent); stroke-width: 1.5; }
 .map-label { font: 400 14px var(--font-text); fill: var(--ink); }
 .map-label--hub { fill: var(--bg); font-weight: 500; }
@@ -668,14 +699,14 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
 }
 .note-card {
   width: 100%; align-self: stretch; display: grid; align-content: start; gap: var(--s-3);
-  padding: var(--s-5); background: #fff; color: var(--ink);
+  padding: var(--s-5); background: var(--paper); color: var(--ink);
   border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: 12px;
   font: 400 15px/1.7 var(--font-text);
 }
 .note-card p { margin: 0; }
 .note-card__kicker { font-size: 13px; color: var(--muted); }
 .note-card__title { font: 400 24px/1.4 var(--font-display); letter-spacing: -0.01em; }
-.note-card__summary { padding-left: 12px; border-left: 2px solid var(--accent); color: #3f454e; }
+.note-card__summary { padding-left: 12px; border-left: 2px solid var(--accent); color: color-mix(in oklab, var(--ink) 80%, var(--bg)); }
 .note-card__code {
   margin: 0; padding: var(--s-4); border-radius: 8px; background: var(--bg); color: var(--ink);
   font: 400 13px/1.6 var(--font-mono); white-space: pre; overflow: hidden;
@@ -763,4 +794,53 @@ main { display: block; padding-top: var(--nav); }   /* 导航 fixed，正文从�
   .closing__head { flex-direction: column; gap: var(--s-5); }
   .closing__head .btn { width: 100%; }
   .close__word { font-size: clamp(56px, 19vw, 96px); }
+}
+
+/* ---------------------------------------------------------------- 14. 阅读辅助
+   进度线、代码块复制按钮、上下篇、回到顶部。都是纯增强：没有脚本时页面照常读。 */
+.progress {
+  position: fixed; inset: var(--nav) 0 auto 0; z-index: 51; height: 2px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left; pointer-events: none;
+}
+
+.code-box { position: relative; margin-top: var(--s-6); }   /* 按钮放在块的上方留白里，不盖住第一行代码 */
+.code-copy {
+  position: absolute; top: calc(-1 * var(--s-6)); right: 0; min-width: 44px; min-height: 24px; padding: 0 10px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-btn);
+  background: var(--bg); color: var(--muted);
+  font: 500 12px/1 var(--font-text); cursor: pointer;
+}
+.code-copy:hover, .code-copy:focus-visible { color: var(--ink); border-color: var(--accent); }
+
+.note-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); margin-top: var(--s-8); }
+.note-pager a {
+  display: grid; gap: 4px; padding: var(--s-4);
+  border: 1px solid var(--line); border-radius: var(--r-md); text-decoration: none;
+}
+.note-pager a:hover, .note-pager a:focus-visible { border-color: var(--accent); }
+.note-pager__k { font-size: var(--t-label); color: var(--muted); }
+.note-pager__t { line-height: 1.5; }
+.note-pager__next { text-align: right; }
+.note-top { margin-top: var(--s-7); }
+.note-top a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); color: var(--muted); }
+.note-top a:hover, .note-top a:focus-visible { color: var(--accent); }
+
+@media (max-width: 639px) {
+  .note-pager { grid-template-columns: minmax(0, 1fr); }
+  .note-pager__next { text-align: left; }
+}
+
+/* ---------------------------------------------------------------- 15. 打印与减少动效
+   打印只留正文：导航、目录、页脚、进度线与按钮都收掉，代码块与表格不截断。 */
+@media print {
+  .nav, .footer, .note-toc, .note-backlinks, .note-pager, .note-top, .progress, .code-copy { display: none !important; }
+  body { background: #fff; color: #000; }
+  main { padding-top: 0; }
+  .note-prose { max-width: none; }
+  .note-table, .note-prose pre { overflow: visible; }
+  .note-prose pre, .note-prose pre code { white-space: pre-wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

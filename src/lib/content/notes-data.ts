@@ -167,8 +167,8 @@ const recordOf = (source: NoteSource, topic: string, base: string): NoteRecord =
 
 /**
  * 列表页的分组：先「领域地图」（type: moc），再按地图里主题出现的顺序分 domain 组，
- * 最后「未标领域」。组的锚点用 slug(domain)——地图的小节名与笔记的 domain 可以不同名
- * （现在地图写「MCU 原理」，笔记写「MCU 基础」），所以组名取笔记的 domain。
+ * 最后「未标领域」。组的锚点用 slug(domain)——地图的小节名与笔记的 domain 可以不同名，
+ * 所以组名取笔记的 domain。
  * 组内按地图里列出的顺序；草稿不进列表。
  */
 export function noteGroups(sources: NoteSource[], map: ParsedMap, base: string): NoteGroup[] {

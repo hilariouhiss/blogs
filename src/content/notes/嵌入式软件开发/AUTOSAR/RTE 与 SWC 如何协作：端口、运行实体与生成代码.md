@@ -67,7 +67,7 @@ runnable 是 SWC 里最小可调度单元，入口由 RTE 调用。它由哪些�
 
 runnable 与任务的映射是另一张表：一个任务可以承载多个 runnable，RTE 生成的 task body 按配置顺序依次调用。**runnable 的优先级就是它所在任务的优先级**，不是它自己的属性。
 
-```text
+```
 OS 任务（10ms）
   └─ Rte_Runnable_控制_10ms()
        ├─ 读输入端口（隐式访问在边界搬运）
@@ -99,7 +99,7 @@ C/S 端口则要区分同步与异步：同步调用会阻塞到服务端返回�
 
 本地两个 SWC 之间：
 
-```text
+```
 SWC A（任务 10ms）          SWC B（任务 5ms）
   Rte_Write_P_D()  ───────►  Rte_Read_P_D()
         │                          ▲
@@ -108,7 +108,7 @@ SWC A（任务 10ms）          SWC B（任务 5ms）
 
 跨到总线时（细节见 [[AUTOSAR 通信栈如何收发一帧：COM、PduR 与 CanIf]]）：
 
-```text
+```
 Rte_Write → Com_SendSignal → Com 主函数打包 → PduR → CanIf → Can
 Can 中断 → CanIf → PduR → Com 主函数解包 → RTE → DataReceivedEvent → runnable
 ```
@@ -138,7 +138,7 @@ Can 中断 → CanIf → PduR → Com 主函数解包 → RTE → DataReceivedEv
 
 ## 如何验证
 
-- 读 `Rte_<组件>.h`，确认每个端口用的是哪套 API（IRead/IWrite 还是 Read/Write/Send/Receive）。
+- 读 `Rte_<组件>.h`，确认每个端口用的是哪套 API：是 IRead/IWrite，还是 Read/Write/Send/Receive。
 - 在 runnable 入口和出口打点，测执行时间与调用抖动，和任务周期对账。
 - 注入队列满：确认溢出策略符合预期，且应用能发现丢数据。
 - 端到端测量：从 A 写端口到 B 读到值，统计最坏延迟。
@@ -148,7 +148,7 @@ Can 中断 → CanIf → PduR → Com 主函数解包 → RTE → DataReceivedEv
 
 - 相关：[[AUTOSAR 是什么：分层架构、BSW 与 Classic 与 Adaptive 的分界]]——RTE 在分层里的位置。
 - 相关：[[AUTOSAR OS 如何调度：任务、调度表与优先级天花板]]——runnable 的优先级由任务决定。
-- 相关：[[AUTOSAR 通信栈如何收发一帧：COM、PduR 与 CanIf]]——端口连到总线时，数据要穿过的那几层。
+- 相关：AUTOSAR 通信栈如何收发一帧——端口连到总线时，数据要穿过的那几层。
 - 相关：[[CAN 与 CAN FD 如何工作：帧格式、位时序、仲裁与 Bus-Off 恢复]]——最底下的总线和帧。
 - 相关：[[FreeRTOS 队列唤醒与摇尾操作]]——排队语义的另一种实现方式，对照着看更容易理解“队列长度”这件事。
 - 区别：直接调 BSW 的 API（比如 `Com_SendSignal`）绕过 RTE，会把应用绑死在具体配置上，通常只允许在 CDD 或服务 SWC 里做。
@@ -164,4 +164,4 @@ Can 中断 → CanIf → PduR → Com 主函数解包 → RTE → DataReceivedEv
 
 - AUTOSAR SWS_RTE：RTE 的 API 与语义
 - AUTOSAR EXP_VFB：虚拟功能总线
-- Vector DaVinci / EB tresos 的代码生成说明（以工程实际工具版本为准）
+- Vector DaVinci / EB tresos 的代码生成说明，以工程实际工具版本为准

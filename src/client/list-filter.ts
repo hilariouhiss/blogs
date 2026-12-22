@@ -82,9 +82,9 @@ function wire(
 
     count.textContent =
       tag.active && tag.slug !== null
-        ? `${shown} 篇笔记带标签「${tagNames.get(tag.slug) ?? tag.source ?? ''}」`
+        ? `${shown} 篇笔记带标签“${tagNames.get(tag.slug) ?? tag.source ?? ''}”`
         : typed !== ''
-          ? `${shown} 篇笔记匹配「${typed}」`
+          ? `${shown} 篇笔记匹配“${typed}”`
           : `${listRows.length} 篇笔记`;
     if (empty !== null) empty.hidden = shown > 0;
   };
