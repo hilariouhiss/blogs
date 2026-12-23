@@ -34,3 +34,6 @@ pnpm-debug.log*
 # 本地日志与检查器状态
 .preview.log
 .taste-skill/
+# 历史设计文档与 OpenSpec 归档：只在本机保留，不入库
+docs/
+openspec/

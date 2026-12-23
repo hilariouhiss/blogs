@@ -18,7 +18,6 @@ describe('项目目录', () => {
 
   it('界面原型已删除', () => {
     expect(existsSync(path.join(root, '原型'))).toBe(false);
-    expect(existsSync(path.join(root, 'docs', 'prototype'))).toBe(false);
   });
 
   it('src/lib 按职责分目录，不再平铺', () => {
@@ -44,11 +43,8 @@ describe('项目目录', () => {
     expect(existsSync(path.join(root, 'src', 'fonts'))).toBe(false);
   });
 
-  it('浏览器脚本与历史文档各归其位', () => {
+  it('浏览器脚本在 src/client，src/scripts 不再存在', () => {
     expect(existsSync(path.join(root, 'src', 'client', 'search.ts'))).toBe(true);
     expect(existsSync(path.join(root, 'src', 'scripts'))).toBe(false);
-    expect(existsSync(path.join(root, 'docs', 'plans'))).toBe(true);
-    expect(existsSync(path.join(root, 'docs', 'specs'))).toBe(true);
-    expect(existsSync(path.join(root, 'docs', 'superpowers'))).toBe(false);
   });
 });

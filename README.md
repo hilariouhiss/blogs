@@ -25,14 +25,11 @@ scripts/
   build/        构建前检查与字体流水线（字体文案在 ui-text.ts）
   notes/        新建、移动、重命名笔记
 public/         静态资源（字体子集）
-docs/
-  plans/        历史实施计划
-  specs/        历史设计文档
-openspec/       规格与任务
 ```
 
 本机产物（不入库）：`.local/`（审计截图、字体源文件）、`.sdd/` 工作流状态
-（旧工作流归档在 `.sdd/archive/`）、`dist/` 构建输出、`node_modules/`。
+（旧工作流归档在 `.sdd/archive/`）、`docs/`（历史设计文档）、`openspec/`（规格与任务归档）、
+`dist/` 构建输出、`node_modules/`。
 
 ## 怎么写
 
